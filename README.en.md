@@ -10,7 +10,7 @@ The primary documentation is [Chinese](README.md). This page is a condensed Engl
 
 - **15 Trellis skills** — session commands (`trellis-start/continue/finish-work`), the five workflow skills (`brainstorm`, `before-dev`, `check`, `break-loop`, `update-spec`), DSH-adapted sub-agent dispatch definitions (`trellis-agent-implement/check/research`), and bundled skills (`trellis-channel`, `trellis-session-insight`, `trellis-spec-bootstrap`, `trellis-meta`).
 - **`/trellis-*` commands** — `/trellis-init` scaffolds `.trellis/`; `/trellis-status` shows session state; the workflow commands render session guidance.
-- **Per-turn workflow-state injection** — DSH has no hook system, so the plugin re-implements Trellis's `inject-workflow-state` via a per-agent system-prompt section re-evaluated on every prompt assembly (`<trellis-workflow>` with the active task + workflow.md phase guidance).
+- **Per-turn workflow-state injection** — re-implements Trellis's `inject-workflow-state` via a per-agent system-prompt section re-evaluated on every prompt assembly (`<trellis-workflow>` with the active task + workflow.md phase guidance). DSH does offer cooperative waterfalls (`agent/pre-step` and siblings, used by the official `dsh-agent-instructions` plugin to splice user-role messages); this plugin deliberately injects through the system prefix instead — stable token shape, KV-cache friendly, and the conversation history stays clean.
 - **Self-contained** — no runtime dependency on the Trellis CLI; assets regenerate via `scripts/prepare-assets.mjs`.
 
 ## Install
@@ -52,10 +52,8 @@ Restart `dsh web`, then in any session: `/trellis-init your-name`, then describe
 
 The Trellis CLI (`packages/cli`) registers a `dsh` platform: `trellis init --dsh` writes the same skills into `.dsh/skills/` for team repos; the plugin adds commands/scaffolding on top.
 
-## Credits
+## Credits & License
 
-Built **entirely by a DeepSeek V4 Flash (max reasoning effort) session inside DeepSeek Harness** — design, implementation, the 292-commit upstream merge (7 conflicts, 1672 tests green), and the GitHub release were all done in-session.
-
-## License
-
-AGPL-3.0-only (skill content and scaffold derived from [`@mindfoldhq/trellis`](https://www.npmjs.com/package/@mindfoldhq/trellis)).
+- **[Trellis](https://github.com/mindfold-ai/Trellis)** (Mindfold, AGPL-3.0-only): this plugin distributes Trellis's rendered skill content and `.trellis/` scaffolding (regenerable via `scripts/prepare-assets.mjs`), so the package is **AGPL-3.0-only** — the derivation sets the license (see `LICENSE`). A permissive license would require a full semantic rewrite rather than derivation (the route taken by the sibling project [@banana-peeljj12/dsh-trellis](https://github.com/1264459640/dsh-trellis), MIT at the cost of upstream sync).
+- **[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)**: the agent runtime this plugin runs on (Cordis plugin system, prompt sections, web client bundles, cooperative waterfalls).
+- Built **entirely by a DeepSeek V4 Flash (max reasoning effort) session inside DeepSeek Harness** — design, implementation, the 292-commit upstream merge (7 conflicts, 1672 tests green), and the GitHub release were all done in-session.

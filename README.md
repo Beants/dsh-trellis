@@ -4,7 +4,7 @@
 
 > 把 [Trellis](https://github.com/mindfold-ai/Trellis) 任务驱动开发工作流集成进
 > [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）：
-> 全套 Trellis 技能、`/trellis-*` 命令、一键 `.trellis/` 脚手架、每轮工作流状态注入——DSH 没有 hook 也能跑。
+> 全套 Trellis 技能、`/trellis-*` 命令、一键 `.trellis/` 脚手架、每轮工作流状态注入——不依赖平台 hook 事件。
 
 生态话题：`#dsh-plugin` · `#dsh` · `#trellis`
 
@@ -18,14 +18,17 @@
 | --- | --- |
 | **15 个 Trellis 技能** | `trellis-start` / `continue` / `finish-work`、五个工作流技能（`brainstorm` / `before-dev` / `check` / `break-loop` / `update-spec`）、DSH 版子代理派发定义（`trellis-agent-implement/check/research`）、内置技能（`trellis-channel` / `trellis-session-insight` / `trellis-spec-bootstrap` / `trellis-meta`） |
 | **`/trellis-*` 命令** | `/trellis-init` 在会话工作区一键生成 `.trellis/`；`/trellis-status` 查看会话状态；`/trellis-start` / `continue` / `finish-work` 会话指引 |
-| **每轮工作流状态注入** | DSH 没有 hook，插件用 per-agent 的 systemPrompt section（每次 prompt 组装重新求值）复刻 Trellis 的 `inject-workflow-state`——每轮都携带当前任务 + workflow.md 的阶段指引 |
+| **每轮工作流状态注入** | 插件用 per-agent 的 systemPrompt section（每次 prompt 组装重新求值）复刻 Trellis 的 `inject-workflow-state`——每轮都携带当前任务 + workflow.md 的阶段指引。注入走 system 前缀而非对话消息（DSH 另有 `agent/pre-step` waterfall 可注入 user-role 消息，见下文路线说明） |
 | **Web 状态卡** | 会话头部状态胶囊 + 「trellis workflow」标签页（进度轨道 / 介入收件箱 / 活动流 / 验证链），只读端点供数，非 Trellis 工作区零打扰 |
 | **完全自包含** | 运行时不依赖 Trellis CLI：渲染好的技能内容与 `.trellis/` 脚手架都随包分发，上游更新后用 `scripts/prepare-assets.mjs` 一键再生成 |
 
 ## 工作原理（与 hook 平台的对照）
 
 Trellis 在带 hook 的平台（Claude Code、Cursor、Qoder、OpenCode…）上自动注入上下文。
-DSH 没有 hook，本插件把每个 hook 映射为 DSH 的等价机制：
+DSH 提供 cooperative waterfall 扩展点（`agent/pre-step` / `agent/request-error` /
+`agent/turn-stopping`，官方 `dsh-agent-instructions` 插件即用 `agent/pre-step` 在每步
+向消息批注入 user-role 消息），但本插件没有走消息注入路线，而是把每个 hook 映射为
+prompt-section 等价机制：
 
 | 上游 hook | 做的事 | dsh-trellis 的等价实现 |
 | --- | --- | --- |
@@ -35,6 +38,7 @@ DSH 没有 hook，本插件把每个 hook 映射为 DSH 的等价机制：
 
 行为细节：
 
+- **注入路线取舍**：systemPrompt section 每轮重组进 system 前缀——token 形态稳定、KV cache 友好、不向对话历史塞消息（`agent/pre-step` 的 user-role 注入会进入消息流并在多轮间累积可见）。代价是 prompt section 必须同步求值（无法直接执行 Python），因此完整上下文走 pull-based；
 - 面包屑只注入**主会话**（子代理的派发 prompt 自带任务行，与上游跳过子代理的行为一致）；
 - 任务状态解析对齐 Trellis 自身契约（与 Web 状态卡共用同一解析函数）：优先精确会话指针 `sessions/<sessionId>.json`，其次**恰好一个**指针文件（多窗口 refuse-to-guess），再回退 `.trellis/.current-task`；
 - 非 Trellis 工作区完全不打扰（不注册 section）。
@@ -187,16 +191,24 @@ cd ../../dsh-trellis && node scripts/prepare-assets.mjs   # 同步 skills + scaf
 
 - **设计**：研究 DSH 的 Cordis 插件机制（`ctx.skills` / `ctx.commands` /
   `systemPrompt.section` / `agent/created` 事件）与 Trellis 的 14 平台集成架构
-  （`AI_TOOLS` 注册表 + configurator + 模板渲染），推导出 DSH 无 hook 场景下的
-  hook 等价注入方案；
+  （`AI_TOOLS` 注册表 + configurator + 模板渲染），在 DSH 的 prompt-section
+  等价机制上推导出 hook 等价注入方案；
 - **实现**：技能内容由 Trellis CLI 的渲染产物同步（`prepare-assets.mjs`），
   命令、脚手架、面包屑注入均在会话中编写；
 - **上游合并**：拉取落后 292 个提交，解决 7 处冲突（含上游新增 7 个平台），
   1672 个测试全绿后推送；
 - **发布**：GitHub CLI 建仓、topic、可见性配置均在本会话完成。
 
-## License
+## 致谢与许可证
 
-AGPL-3.0-only。技能内容与 `.trellis/` 脚手架派生自
-[`@mindfoldhq/trellis`](https://www.npmjs.com/package/@mindfoldhq/trellis)
-（AGPL-3.0），见 `LICENSE`。
+- **[Trellis](https://github.com/mindfold-ai/Trellis)**（Mindfold，AGPL-3.0-only）：
+  感谢其开源的结构化工程工作流。本插件随包分发其技能渲染产物与 `.trellis/` 脚手架
+  （`scripts/prepare-assets.mjs` 可随上游更新一键再生成），派生关系决定许可证，
+  因此整体以 **AGPL-3.0-only** 发布，见 `LICENSE`。
+  若未来需要更宽松的许可证，前提是将技能与脚手架内容完全重写而非派生——另一条已知
+  路线是"流程语义重写 + MIT"（同类项目
+  [@banana-peeljj12/dsh-trellis](https://github.com/1264459640/dsh-trellis)
+  即此路线），代价是放弃与上游渲染产物的同步能力。
+- **[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)**：插件运行
+  其上的 agent 运行时底座（Cordis 插件体系、prompt section、web client bundle、
+  cooperative waterfall 扩展点）。
