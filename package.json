@@ -6,7 +6,18 @@
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
+    "./client": "./lib/client.js",
     "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": ["@deepseek-ai/dsh-client-runtime"]
+    }
+  },
+  "scripts": {
+    "build:client": "node scripts/build-client.mjs",
+    "test": "node --test \"test/unit/*.test.mjs\" \"test/api/*.test.mjs\""
   },
   "files": [
     "lib",
@@ -40,5 +51,8 @@
   "bugs": {
     "url": "https://github.com/Beants/dsh-trellis/issues"
   },
-  "homepage": "https://github.com/Beants/dsh-trellis#readme"
+  "homepage": "https://github.com/Beants/dsh-trellis#readme",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }

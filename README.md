@@ -19,6 +19,7 @@
 | **15 个 Trellis 技能** | `trellis-start` / `continue` / `finish-work`、五个工作流技能（`brainstorm` / `before-dev` / `check` / `break-loop` / `update-spec`）、DSH 版子代理派发定义（`trellis-agent-implement/check/research`）、内置技能（`trellis-channel` / `trellis-session-insight` / `trellis-spec-bootstrap` / `trellis-meta`） |
 | **`/trellis-*` 命令** | `/trellis-init` 在会话工作区一键生成 `.trellis/`；`/trellis-status` 查看会话状态；`/trellis-start` / `continue` / `finish-work` 会话指引 |
 | **每轮工作流状态注入** | DSH 没有 hook，插件用 per-agent 的 systemPrompt section（每次 prompt 组装重新求值）复刻 Trellis 的 `inject-workflow-state`——每轮都携带当前任务 + workflow.md 的阶段指引 |
+| **Web 状态卡** | 会话头部状态胶囊 + 「trellis workflow」标签页（进度轨道 / 介入收件箱 / 活动流 / 验证链），只读端点供数，非 Trellis 工作区零打扰 |
 | **完全自包含** | 运行时不依赖 Trellis CLI：渲染好的技能内容与 `.trellis/` 脚手架都随包分发，上游更新后用 `scripts/prepare-assets.mjs` 一键再生成 |
 
 ## 工作原理（与 hook 平台的对照）
@@ -35,7 +36,7 @@ DSH 没有 hook，本插件把每个 hook 映射为 DSH 的等价机制：
 行为细节：
 
 - 面包屑只注入**主会话**（子代理的派发 prompt 自带任务行，与上游跳过子代理的行为一致）；
-- 任务状态解析对齐 Trellis 自身契约：只信任 `.trellis/.runtime/sessions/` 下**恰好一个**指针文件（多窗口隔离），再回退 `.trellis/.current-task`；
+- 任务状态解析对齐 Trellis 自身契约（与 Web 状态卡共用同一解析函数）：优先精确会话指针 `sessions/<sessionId>.json`，其次**恰好一个**指针文件（多窗口 refuse-to-guess），再回退 `.trellis/.current-task`；
 - 非 Trellis 工作区完全不打扰（不注册 section）。
 
 ### 注入效果示例
@@ -114,7 +115,34 @@ dsh --profile web --dump-config   # 组合树中出现 dsh-trellis 行
     injectWorkflowState: true    # 是否注入每轮 <trellis-workflow> 面包屑（默认 true）
     workflowSectionOrder: -97    # prompt section 顺序（默认 -97）
     pythonCommand: python3       # .trellis/scripts 的解释器；Windows 上设为 python
+    statusCard: true             # Web 状态卡：注册 /trellis-card 路由（默认 true；无 webServer 的 profile 自动跳过）
+    stallMinutes: 15             # 判定「疑似卡住」的无活动分钟数
+    circuitBreakerThreshold: 3   # meta.rollbacks.count 达到该值触发熔断警示
 ```
+
+## Web 状态卡（浏览器半侧）
+
+启用 web profile 时，插件随包下发浏览器 bundle：会话头部一枚状态胶囊
+`[● 阶段词 · ⚠N]`（圆点=健康度，⚠N=待介入数），外加与「对话」「轨迹」并列的
+**trellis workflow** 标签页。面板采用单一设计令牌源并自适应 DSH 明暗主题，包含
+三段进度轨道（对齐 workflow Phase Index：规划/执行/收尾 + 段内子状态，当前节点呼吸环、
+缺失产物 ⚠ 态）与段位卡片（全段进度常显：每段一张卡，步骤结构与 workflow.md 同步、
+完成态按产物/门禁/commit 锚点判定、无锚点步骤「？」态，产物物证行缺失就近红显，产物徽章
+可点击——点击经 DSH 原生 workspaces.openPath 在系统默认编辑器中打开（与对话内文件 chip 同
+链路）；服务不可用时回退 /api/artifact 文本链接（限任务目录内、防路径遍历、超 2MB 拒绝）、
+介入收件箱（PRD 待确认 / 熔断 /
+baseline 回归 / 连败 / 卡住 / 证据滞后 / PRD 确认后修订 / 验证链缺口，全部正常时显式安心态）、
+按天分组的竖轨时间线、验证链 chips（点击展开节点输出），以及默认折叠的
+门禁与基线明细。阶段模型声明化：段位自动跟随 workflow.md 的 Phase 标题，语义可经
+`.trellis/phase-map.json` 覆盖（模板见 `assets/phase-map.default.json`；两边不一致时收件箱出
+info 漂移告警）。面板头部附任务选择器（`<select>` 列未归档任务，切换即生效并持久化至
+sessionStorage）与 ↻ 手动刷新按钮 + "N 秒前更新" 新鲜度标签（只计成功拉取，在途守卫防竞态）。数据由插件
+在 dsh 进程内挂载的只读端点 `/trellis-card/api/status?cwd=&sessionId=&taskId=` 提供，
+约 5s 轮询、页面不可见暂停；非 Trellis 工作区不渲染任何内容。
+
+会话 ↔ 任务绑定：技能与 `/trellis-status` 会指引模型以
+`TRELLIS_CONTEXT_ID="$DSH_SESSION_ID"` 前缀运行 task.py，任务即写入当前窗口的
+`.trellis/.runtime/sessions/<sessionId>.json` 指针——多窗口各看各的任务。
 
 ## 技能清单
 

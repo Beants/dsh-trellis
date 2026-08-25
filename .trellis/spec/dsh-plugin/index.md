@@ -1,0 +1,33 @@
+# dsh-plugin Layer — 本仓库即插件
+
+> **范围**：`dsh-trellis` 本身是一个 DSH client plugin（`lib/index.js` 为宿主半、`src-client/` + `lib/client.js` 为浏览器半）。本层收录插件与 DSH 宿主之间的**可执行契约**（签名、载荷、边界行为、错误矩阵）。
+
+## 文件
+
+| 文件 | 用途 | AI 何时读 |
+|---|---|---|
+| [webserver-route-contract.md](./webserver-route-contract.md) | `ctx.webServer` 路由注册语义：prefix 直通完整 URL、响应式注入、错误矩阵 | 给插件新增/修改任何 HTTP 端点时；排查插件路由 404 时 |
+| [status-data-contract.md](./status-data-contract.md) | 状态卡证据文件契约：`readTaskMeta` truthy 判定、diff 缺失字段=unknown；任务 id 命名空间（`meta.id \|\| basename`）与手动选择容错 | 改 `lib/status-source.js`/`status-route.js`/`src-client/` 任何读 `.trellis/` 证据或产出任务 id 的代码时 |
+| [client-bundle-contract.md](./client-bundle-contract.md) | 浏览器半构建链契约：lazy-CJS factory wrapper 形状、external 白名单（零新运行时依赖）、产物进 VCS、package.json 三处声明 | 改 `src-client/` 或 `scripts/build-client.mjs` 时；排查浏览器半不加载/双 React/产物漂移时 |
+
+## 背景资料
+
+宿主 API 的调研记录（slot 键名、bundle wrapper 形状等）在任务归档前位于
+`.trellis/tasks/<task>/research/dsh-client-plugin-api.md`；本层只沉淀**已验证且长期成立**
+的契约，不复制调研过程。
+
+### 已验证的宿主平台事实（2026-08-26 调研补充，尚未被本插件消费）
+
+以下两条来自对 1264459640/dsh-trellis 同类实现的对比调研，证据在 DSH 依赖包本体，
+影响未来路线选择，先记事实防丢失：
+
+- **DSH 有 cooperative waterfalls**：`@deepseek-ai/dsh-agent` README 列出
+  `agent/pre-step`（每步消息批的 reject/enter 决策，可注入 user-role 消息）、
+  `agent/request-error`、`agent/turn-stopping`；官方 `dsh-agent-instructions`
+  插件即用 `ctx.on("agent/pre-step", …)` 注入 workspace context。**"DSH 没有
+  hook"是过时论断**（README 的 hook 等价表需相应修正）。若未来做
+  `injectMode: prompt-section | pre-step` 可配置注入，这是候选路径。
+- **`dsh-host-apiproxy` 的 `WEB_SETTINGS_NAMESPACES` 白名单默认不含第三方插件
+  settings 命名空间**：Web client 读不到未列名命名空间（读设置页 tab 会拿到
+  unavailable）。同类项目用 `--patch-harness` 补丁方案；本插件若做 Web 设置页
+  需评估更干净的路径（settings.yaml 热重载不受此限制）。

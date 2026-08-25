@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "task": "08-24-trellis-status-card",
+  "ts": "2026-08-24T15:45:56Z",
+  "commands": {
+    "unit": {
+      "command": "node --test test/unit/*.test.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 40
+    },
+    "api": {
+      "command": "node --test test/api/*.test.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 37
+    }
+  },
+  "evidence_plan": {
+    "sha256": "6899370792566d0db1788a4ecb823a1fa8eb0a90819a23dcd96ba39095aaed12"
+  },
+  "plan_sha256": "6899370792566d0db1788a4ecb823a1fa8eb0a90819a23dcd96ba39095aaed12",
+  "captured_task_status": "planning",
+  "workspace_sha256": "2e69b19b4a2316df1fb6cf22110bfe0a94024dc944ba7afe232f98ad1c1b41b9"
+}

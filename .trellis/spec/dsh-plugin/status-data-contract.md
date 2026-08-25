@@ -1,0 +1,316 @@
+# Status Data Contract — 状态卡片消费的证据文件字段契约
+
+> 2026-08-25 由 GUI 首验回归沉淀：用户按 `gate_prd_confirm.py` 契约确认 PRD（落盘
+> ISO 时间戳）后，卡片仍显示 🔴 待确认——严格 `=== true` 不认时间戳形态，且该
+> 判断在两个模块里重复实现、只修了一处；baseline 卡 `passed` 显示 0 是把缺失
+> 字段伪造成了 0。本契约约束**消费方**对证据文件字段形态的假设。
+
+## Scenario: 读取 task.json / baseline/diff.json 渲染状态
+
+### 1. Scope / Trigger
+
+任何读取 `.trellis/tasks/<task>/{task.json, baseline/diff.json}` 的代码
+（`lib/status-source.js`、`lib/status-route.js`、`src-client/`）。
+
+### 2. Signatures
+
+```js
+// task.json meta 的唯一解析入口（单一事实源；调用方不得内联复制）
+readTaskMeta(taskJsonRaw /* string|null|undefined */) →
+  { id, status, baseBranch, prdConfirmed /* boolean */, rollbacks /* null|{phase,count} } }
+
+summarizeBaselineDiff(diffRaw /* string|null */) →
+  null | { passed /* number|null */, existingFailed, fixed, newFailed, newFailedCommands }
+```
+
+### 3. Contracts
+
+- `meta.prd_confirmed` 有两种合法形态：布尔 `true`（旧约定）与 **ISO 时间戳字符串**
+  （`gate_prd_confirm.py --confirm` 的落盘形态）。判定必须是 **truthy**
+  （`Boolean(meta.prd_confirmed)`），绝不能写 `=== true`。
+- task.json meta 解析只允许 `readTaskMeta` 一个实现。`status-route.js` 曾内联复制
+  一份（含 rollbacks 解析），两处独立漂移正是本次回归根因之一。
+- `baseline/diff.json`（baseline.py 产出）**不携带 `passed` 计数**。缺失字段的语义是
+  unknown（`null`），绝不伪造 0——对齐 `guides/baseline-and-gate-result-protocol.md`
+  的「缺失 = unknown，绝不伪造 0」。UI 侧 `null` 渲染为 `—`。
+- 非字符串 / 损坏 JSON / JSON `null` 输入一律安全降级为默认值
+  （`prdConfirmed:false`、`rollbacks:null`），不抛错。
+
+### 4. Validation & Error Matrix
+
+| task.json 输入 | `readTaskMeta().prdConfirmed` |
+|---|---|
+| `meta.prd_confirmed: true` | `true`（旧布尔约定） |
+| `meta.prd_confirmed: "2026-08-25T03:17:09+00:00"` | `true`（脚本契约形态） |
+| `meta.prd_confirmed: false` / 字段缺失 | `false` |
+| 文件缺失 / 非法 JSON / JSON `null` | `false`（`rollbacks:null`，不抛错） |
+
+| diff.json 输入 | `summarizeBaselineDiff().passed` |
+|---|---|
+| 无 `passed` 字段（baseline.py 实际产出形态） | `null`（unknown） |
+| `passed: 41` | `41` |
+
+### 5. Good / Base / Bad Cases
+
+- **Good**：`readTaskMeta` 单一实现 + truthy 判定；`passed` 缺失即 `null`。
+- **Base**：携带 `passed` 的 diff 变体 → 数字直传（`Number() || 0` 仅对存在的值）。
+- **Bad**（三型真实事故）：`=== true`（时间戳被打回待确认）；`Number(diff.passed ?? 0)`
+  （unknown 变伪造 0）；调用方内联复制 meta 解析（双实现漂移）。
+
+### 6. Tests Required
+
+- UT-030：prd_confirmed 三形态（true / ISO 时间戳 / 缺失·false）→ truthy 判定。
+- UT-007 内补充断言：diff 无 `passed` 字段 → `passed === null`（unknown 语义）。
+- IT-015：ISO 时间戳夹具 → `phase.missing` 不含 `meta.prd_confirmed` 且 attention
+  无 `prd-confirm` 项（端到端防回归）。
+
+### 7. Wrong vs Correct
+
+```js
+// Wrong —— 两个真实事故形态
+prdConfirmed: meta.prd_confirmed === true        // ISO 时间戳被误判为「未确认」
+passed: Number(diff.passed ?? 0) || 0            // 缺失 = 伪造 0，违反 unknown 语义
+
+// Correct
+prdConfirmed: Boolean(meta.prd_confirmed)        // truthy：布尔与时间戳都认
+const passedRaw = diff.passed == null ? null : Number(diff.passed) || 0;
+```
+
+## Scenario: 任务身份命名空间与手动选择（R8 任务选择器）
+
+> 2026-08-25 由任务选择器首验回归沉淀：`listActiveTasks` 用目录名
+> （`08-24-foo`）当 id，`readTaskAt` 用 task.json 的 `id`（`foo`）——两套命名
+> 空间在真实项目（目录名 ≠ json id）里导致 `<select>` 值永远匹配不到选项，
+> 常年显示「已不在清单」占位。实现 agent 的测试夹具目录名==id，所以没暴露。
+
+### 1. Scope / Trigger
+
+任何产出/消费「任务 id」的代码：`lib/status-source.js`（`listActiveTasks`、
+`resolveActiveTask`）、`lib/status-route.js`（`taskId` 参数）、`src-client/`
+（选择器 value/option）。凡是把任务 id 放进 API 响应或 UI 的场景都触发。
+
+### 2. Signatures
+
+```js
+listActiveTasks(cwd) → [{ id /* meta.id || 目录名 */, status }]   // 未归档清单
+resolveActiveTask(cwd, sessionId, taskId?) →
+  { id, dir, status, source /* "manual"|"session"|"session-fallback"|"legacy" */ } | null
+```
+
+### 3. Contracts
+
+- **任务 id 唯一推导式**：`meta.id || basename`。目录名与 task.json `id`
+  是两个不同的东西（真实项目常见 `08-24-foo/` 目录 + `"id": "foo"`）；
+  所有 id 出口必须用同一推导式，任何新出口（列表、响应、UI option）都要
+  与既有出口同空间。
+- **手动选择（taskId 查询参数）**：`SAFE_TASK_ID = /^[A-Za-z0-9._-]+$/`
+  必须同时守护两条查找路径——目录名快路径与 `meta.id` 扫描兜底；非法或
+  未命中一律**静默回退常规解析链**（不 400，容错优先）。
+- **sessionStorage 键**：`trellis-card:taskId:<sessionId>`（按会话隔离，
+  多窗口互不干扰）；清空语义 = `removeItem`，不是存 `"null"` 字符串。
+- **兜底层②语义**：计数对象是**仍有效的指针**（`readTaskAt` 成功），
+  非指针文件数——归档（目录移走）自动令指针失效。
+
+### 4. Validation & Error Matrix
+
+| taskId 输入 | 行为 |
+|---|---|
+| `foo`（= 某 task.json id，目录名 `08-24-foo`） | meta.id 扫描命中，`source:"manual"` |
+| `08-24-foo`（目录名） | 快路径命中，`source:"manual"` |
+| `../x`、`a/b`、`foo bar`、`""` | SAFE_TASK_ID 拦截 → 回退常规链 |
+| 不存在的任务 | 回退常规链（静默，不 400） |
+
+### 5. Good / Base / Bad Cases
+
+- **Good**：id 全链路 `meta.id || basename`；切换即 `setTaskId`+`refreshNow()`。
+- **Base**：目录名==json id 的项目（两推导式重合，不暴露差异）。
+- **Bad**（真实事故）：清单用 `entry.name`、解析用 `meta.id` → 选择器值
+  永远落空；测试夹具全用「目录名==id」形态掩盖差异。
+
+### 6. Tests Required
+
+- UT-038/039/040：夹具必须含**目录名 ≠ json id** 形态；手动解析双通道
+  （meta.id / 目录名）各自命中。
+- IT-023：`payload.tasks.some(t => t.id === payload.task.id)` ——
+  id 空间一致性的端到端防回归断言（本次事故的回归守卫）。
+- UT-034/035、IT-019：遍历串与未知 id 的静默回退。
+
+### 7. Wrong vs Correct
+
+```js
+// Wrong —— 两套 id 空间（真实事故）
+rows.push({ id: entry.name, ... });              // 清单：目录名
+return { id: meta.id || ..., ... };              // 解析：json id → select 永不匹配
+
+// Correct —— 同一推导式 + 双通道手动解析
+rows.push({ id: meta.id || entry.name, ... });   // 与 readTaskAt 同空间
+// 快路径目录名命中；未中再扫 tasks/* 比 meta.id（SAFE_TASK_ID 先行守护）
+```
+
+## Scenario: 卡片视觉令牌（theme.js 单一设计源）
+
+> 2026-08-25 由 R9 视觉重做沉淀：三轮渐进式调样式都被用户判"丑"，根因是
+> drawio 默认浅色板散落硬编码在 24 处 inline style、层级靠 opacity 平铺、
+> 控件全是浏览器裸件。重做确立「单一设计令牌源 + 机械可验证的禁令」。
+
+### 1. Scope / Trigger
+
+任何改动 `src-client/panel.jsx` / `src-client/pill.jsx` 视觉的代码，或新增
+卡片内嵌视图。改 `src-client/theme.js` 令牌本身也走本契约。
+
+### 2. Signatures
+
+```js
+// src-client/theme.js —— 唯一允许出现色值字面量的文件
+export const RADIUS = { sm:6, md:10, lg:14, pill:999 };
+export const SPACE  = { xs:4, sm:8, md:12, lg:16, xl:24 };
+export const FONT   = { micro:10.5, body:12.5, title:15 };
+export const tc = buildTokens(detectTheme());     // 模块级单例，明暗两套
+export function statusTint(kind) // ok|warn|critical|info|未知→neutral
+  → { fg, bg, border }   // hex8：bg=hue1a, border=hue38, fg=hue
+export function ensureStyles()  // 幂等 <style> 注入，仅 .tc- 前缀规则
+```
+
+### 3. Contracts
+
+- **禁令（AC14，机械验证）**：`panel.jsx` 与 `pill.jsx` 内
+  `grep -E '#[0-9a-fA-F]{3,8}|rgba?\('` 必须为空——色值只允许存在于
+  `theme.js`。新组件照抄此规则。
+- **令牌冻结时机**：主题在模块加载时探测一次（宿主 shell 先于插件设置
+  背景色）；detectTheme 读 body→documentElement 背景亮度，alpha=0 穿透
+  继续找，任何异常降级 light。
+- **色彩只表达语义**（健康度/严重度/必过性）；层级由字号×字重×间距×
+  灰阶（text/text2/text3）表达，禁止新代码用 opacity 平铺造层级。
+- **hover/focus/动画 = 渐进增强**：核心视觉全在 inline style；`ensureStyles`
+  注入的 `.tc-*` 规则被 CSP 拦截时卡片仍完整可读。hover 规则带
+  `!important` 是因为静止态是 inline（级联里 inline 永远赢）——下划线用
+  box-shadow 而非 border-color，同理。
+- **行为守恒优先于视觉**：视觉重做不得改变任何既有行为/数据流；改样式
+  前先过守恒清单（选择器 stale 占位、sessionStorage 键、刷新守卫、
+  chip 展开与 trigger 显示、null→「—」不伪造 0……）。
+
+### 4. Validation & Error Matrix
+
+| 输入/场景 | 行为 |
+|---|---|
+| `statusTint("ok")` / warn / critical / info | 对应语义 tint |
+| `statusTint(未知 kind)` | neutral 降级（surface2/hairline/text2） |
+| body 背景透明 | 穿透读 documentElement |
+| getComputedStyle 抛错 / 无 document | "light" 降级，不崩 |
+| CSP 拦截 style 注入 | catch 静默，卡片保持 inline 视觉 |
+| panel/pill 出现色值字面量 | AC14 失败——移入 theme.js 令牌 |
+
+### 5. Good / Base / Bad Cases
+
+- **Good**：新组件全部经 `tc.*`/`statusTint` 取色；暗色宿主下文字仍 0.92 亮度。
+- **Base**：无法探测主题（异常）→ light 套件，卡片仍完整。
+- **Bad**（真实事故）：24 处硬编码浅色板在暗色宿主刺眼；opacity 平铺替代
+  真排版层级；把 rgba(255,255,255,.03) 写进 panel.jsx（违反 AC14）。
+
+### 6. Tests Required
+
+- AC14 grep（机械）：`grep -nE '#[0-9a-fA-F]{3,8}|rgba?\(' src-client/panel.jsx
+  src-client/pill.jsx` → 空。
+- `npm test` 全绿（行为守恒由宿主侧 71 项测试 + 浏览器半侧人工验收覆盖）。
+- bundle 重建后必须新于全部 src-client 源文件、wrapper 头完好。
+
+### 7. Wrong vs Correct
+
+```jsx
+// Wrong —— 色值散落（重做前形态）
+style={{ background: "#d5e8d4", borderColor: "#82b366", opacity: 0.7 }}
+
+// Correct —— 令牌 + 语义 tint
+const tint = statusTint(node.status);
+style={{ background: tint.bg, borderColor: tint.border, color: tc.text2 }}
+```
+
+## Scenario: 阶段模型声明化（phase-map 与 workflow.md 解析）
+
+> 2026-08-25 由五段轨道漂移事故沉淀：状态卡的阶段清单曾硬编码在 JS
+> （`PHASE_ORDER`），workflow.md 演进后与面板错位——而同插件的面包屑注入侧
+> 一直是动态解析 workflow-state 标签块的（零漂移）。修正哲学：**结构解析自
+> workflow.md，语义声明于 phase-map.json，两者缺一不可，漂移必须可见**。
+
+### 1. Scope / Trigger
+
+任何改动阶段推导（derivePhase）、段位/步骤结构、产物归组、子状态规则的
+代码；或 workflow.md 改动 Phase 结构后排查卡片错位时。
+
+### 2. Signatures
+
+```js
+derivePhaseSegments(workflowMd)   // `## Phase N: Title` H2 → [{id,label,index}]
+                                  // 兜底 Phase Index 块；零命中 → null
+parseWorkflowSteps(workflowMd)    // `#### X.Y[a-z]? Title [meta]` → 步骤清单
+loadPhaseMap(cwd)                 // .trellis/phase-map.json；缺/坏 → null
+resolvePhaseModel()               // 文件 map ?? BUILTIN_PHASE_MAP（内置默认）
+derivePhase({…})                  // → {step, subState, subLabel, pillLabel,
+                                  //    steps[], missing[]}（payload 契约冻结）
+deriveSteps({workflowSteps, mapSteps, activeSegment, …})
+                                  // 结构遵循 workflow，语义遵循 map
+```
+
+### 3. Contracts
+
+- **生效 map = 文件 ?? 内置**：`.trellis/phase-map.json` 存在即**全量替换**
+  （非合并）；缺失时内置默认 = 三段模型，行为与 AC15 完全一致。
+  随包模板 `assets/phase-map.default.json` 与内置逐字节等价。
+- **步骤结构以 workflow.md 为准**：map 里 workflow 已删除的步骤行不复活；
+  workflow 新增而 map 未声明的步骤渲染为 pending（可见的 map 缺口，
+  不是静默 untracked）。
+- **语义三要素进 map**：status→段位映射、产物归组（base/complex/high
+  分级堆叠）、子状态表；步骤锚点四类：`artifact`(±artifact2) /
+  `gatePhase` / `taskField` / `taskExists`；`track:false` = 无锚点，
+  显示「？」永不判 done/current——**不可观测就承认不可观测**。
+- **漂移可见**：workflow.md 段位 id 集合 ≠ 生效 map 段位集合 → 收件箱
+  `info:phase-map-drift`。宁可吵不可静默错位。
+- **启发式须带注释**：finish 信号（gate phase:"finish" ∨ lifecycle
+  transition 命中 /收尾|finish|phase 3/i）是保守推断——Phase 2→3 边界
+  证据上不完全可观测，默认 execute；正则对摘要文本有已知低风险误报面，
+  改动前先读内联注释。
+- **payload 契约冻结**：step/subState/subLabel/pillLabel/steps/missing
+  是浏览器半侧的消费接口；只加字段不删不改义。
+
+### 4. Validation & Error Matrix
+
+| 输入/场景 | 行为 |
+|---|---|
+| phase-map.json 缺失/损坏/无 segments | null → 内置默认，不抛错 |
+| workflow.md 无 Phase H2 且无 Phase Index 块 | derivePhaseSegments → null，map 段位兜底 |
+| 非拉丁段位标题（如中文） | id 退化为 `phase-<n>`，label 保留原文 |
+| map 步骤行引用 workflow 已删步骤 | 丢弃（结构以 workflow 为准） |
+| workflow 新步骤无 map 声明 | 渲染 pending（可见缺口） |
+| 段位 >8 步 | 截断至 8（紧凑条设计上限） |
+| awaiting-prd 子标签剥 PRD 后为空 | 回退裸段位名（防「规划·」悬垂分隔符） |
+
+### 5. Good / Base / Bad Cases
+
+- **Good**：workflow 加 `## Phase 4: Deploy` → 卡片自动出第四段 +
+  info 漂移告警提醒同步 map。
+- **Base**：无 phase-map.json 的项目 = 内置三段，与声明化前行为一致。
+- **Bad**（真实事故）：JS 硬编码五段；acceptance-matrix 挂「验证」段
+  （workflow.md:225 实为规划产物）；map∪workflow 并集渲染已删步骤。
+
+### 6. Tests Required
+
+- UT-054…062：H2 解析 / Phase Index 兜底 / 坏输入 / map 加载 /
+  **模板 ≡ 内置逐字节等价**（UT-060，模板漂移的回归守卫）/ 覆盖 /
+  漂移开关。
+- UT-047…053：三段子状态矩阵全路径（含 finish 启发式两变体）。
+- UT-069…075 + IT-031…033：步骤解析 / 锚点矩阵 / 当前步推断 /
+  结构遵循 workflow。
+- IT-027/028：漂移触发与 map 覆盖端到端。
+
+### 7. Wrong vs Correct
+
+```js
+// Wrong —— 结构硬编码 + 语义靠猜（漂移事故根源）
+const PHASE_ORDER = ["plan","activate","implement","check","verify"];
+const PHASE_REQUIREMENTS = { activate: () => ["baseline/before.json"], … };
+
+// Correct —— 结构解析 + 语义声明 + 漂移可见
+const segments = derivePhaseSegments(workflowMd);      // workflow 是结构事实源
+const map = resolvePhaseModel(cwd);                    // 文件 ?? 内置
+if (segmentIds(segments) ≠ segmentIds(map)) attention.push(drift);
+```

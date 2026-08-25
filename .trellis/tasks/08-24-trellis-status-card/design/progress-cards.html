@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>trellis workflow · 进度区重设计（设计稿）</title>
+<style>
+  /* ===== design tokens —— 与 src-client/theme.js 逐值对齐 ===== */
+  :root{
+    --radius-sm:6px; --radius-md:10px; --radius-lg:14px; --radius-pill:999px;
+    --sp-xs:4px; --sp-sm:8px; --sp-md:12px; --sp-lg:16px; --sp-xl:24px;
+    --font-micro:10.5px; --font-body:12.5px; --font-title:15px;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  html[data-theme="dark"]{
+    --page:#0b0d10; --node-bg:#101318;
+    --surface:rgba(255,255,255,0.03); --surface2:rgba(255,255,255,0.07);
+    --hairline:rgba(255,255,255,0.09); --hairline2:rgba(255,255,255,0.16);
+    --text:rgba(255,255,255,0.92); --text2:rgba(255,255,255,0.64); --text3:rgba(255,255,255,0.42);
+    --accent:#7aa2ff; --accent-bd:rgba(122,162,255,0.38);
+    --ok:#34d399;   --ok-bg:rgba(52,211,153,0.10);   --ok-bd:rgba(52,211,153,0.28);
+    --warn:#fbbf24; --warn-bg:rgba(251,191,36,0.10); --warn-bd:rgba(251,191,36,0.28);
+    --crit:#f87171; --crit-bg:rgba(248,113,113,0.10);--crit-bd:rgba(248,113,113,0.30);
+  }
+  html[data-theme="light"]{
+    --page:#eef0f3; --node-bg:#ffffff;
+    --surface:#ffffff; --surface2:#f5f6f8;
+    --hairline:rgba(15,23,42,0.10); --hairline2:rgba(15,23,42,0.20);
+    --text:rgba(15,23,42,0.92); --text2:rgba(15,23,42,0.62); --text3:rgba(15,23,42,0.44);
+    --accent:#2563eb; --accent-bd:rgba(37,99,235,0.38);
+    --ok:#059669;   --ok-bg:rgba(5,150,105,0.08);   --ok-bd:rgba(5,150,105,0.28);
+    --warn:#b45309; --warn-bg:rgba(180,83,9,0.08);  --warn-bd:rgba(180,83,9,0.28);
+    --crit:#dc2626; --crit-bg:rgba(220,38,38,0.07); --crit-bd:rgba(220,38,38,0.30);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--page); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:var(--font-body); line-height:1.5; padding:28px 12px 60px;
+    transition:background .2s;
+  }
+  .panel{max-width:860px;margin:0 auto}
+
+  /* ===== 页面级控件（设计稿专用，非插件内容）===== */
+  #themeBtn{
+    position:fixed;top:14px;right:16px;z-index:9; cursor:pointer;
+    font-size:11.5px;color:var(--text2);background:var(--surface);
+    border:1px solid var(--hairline);border-radius:var(--radius-pill);padding:4px 12px;
+  }
+  .stage-note{
+    max-width:860px;margin:0 auto 14px;font-size:var(--font-micro);color:var(--text3);
+    display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  }
+
+  /* ===== hero（沿用现有设计，仅示意）===== */
+  .hero{border-bottom:1px solid var(--hairline);padding-bottom:var(--sp-lg);margin-bottom:var(--sp-lg)}
+  .eyebrow{font-size:var(--font-micro);letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}
+  .hero-row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--info,#60a5fa);flex:none}
+  html[data-theme="light"] .dot{background:#2563eb}
+  .task-title{font-size:var(--font-title);font-weight:600}
+  .chev{color:var(--text3);font-size:10px;margin-left:-4px}
+  .pill{border-radius:var(--radius-pill);padding:1px 8px;font-size:var(--font-micro)}
+  .pill.status{background:var(--accent-bg,rgba(122,162,255,.12));border:1px solid var(--accent-bd);color:var(--accent)}
+  .pill.ghost-pill{border:1px solid var(--hairline);color:var(--text3)}
+  .spacer{margin-left:auto}
+  .fresh{font-size:var(--font-micro);color:var(--text3);font-variant-numeric:tabular-nums}
+  .iconbtn{
+    width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;
+    background:transparent;border:1px solid transparent;border-radius:var(--radius-pill);
+    color:inherit;font-size:12.5px;cursor:pointer;transition:background .15s;
+  }
+  .iconbtn:hover{background:var(--surface2);border-color:var(--hairline)}
+
+  /* ===== 卡片外壳（沿用现有 Card）===== */
+  .card{
+    background:var(--surface);border:1px solid var(--hairline);
+    border-radius:var(--radius-lg);padding:var(--sp-lg);margin-bottom:var(--sp-lg);
+  }
+  .card-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+  .card-title{font-size:var(--font-body);font-weight:600;color:var(--text2)}
+  .card-meta{font-size:var(--font-micro);color:var(--text3);margin-left:auto}
+
+  /* ===== stepper：三节点 + 连接线 ===== */
+  .stepper{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:8px 0 16px}
+  .rail{
+    position:absolute;top:13px;left:16.66%;right:16.66%;height:2px;
+    background:linear-gradient(90deg,var(--ok) 0 50%,var(--hairline) 50% 100%);
+  }
+  .seg{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px}
+  .node{
+    width:26px;height:26px;border-radius:50%;background:var(--node-bg);
+    display:flex;align-items:center;justify-content:center;font-size:11px;
+    border:1px solid var(--hairline2);color:var(--text3);
+  }
+  .node.ok{border:2px solid var(--ok);color:var(--ok)}
+  .node.cur{border:2px solid var(--accent);animation:pulse 2s infinite}
+  .node.cur i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  .seg-label{font-size:12px;color:var(--text3)}
+  .seg-label.on{color:var(--text);font-weight:600}
+  .seg-label.done{color:var(--text2)}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(122,162,255,.40)}
+    70%{box-shadow:0 0 0 8px rgba(122,162,255,0)}
+    100%{box-shadow:0 0 0 0 rgba(122,162,255,0)}
+  }
+
+  /* ===== 三列段位卡片 ===== */
+  .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:720px){.cols{grid-template-columns:1fr}}
+  .pcard{
+    position:relative;background:var(--surface);border:1px solid var(--hairline);
+    border-radius:var(--radius-md);padding:12px;overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+  .pcard.cur-card{border-color:var(--accent-bd);box-shadow:0 0 0 1px rgba(122,162,255,.10)}
+  html[data-theme="light"] .pcard.cur-card{box-shadow:0 0 0 1px rgba(37,99,235,.08)}
+  .pcard.cur-card::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:2px;
+    background:var(--accent);border-radius:var(--radius-md) var(--radius-md) 0 0;
+  }
+  .pcard-head{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+  .pname{font-size:13px;font-weight:600;color:var(--text)}
+  .badge{
+    margin-left:auto;border-radius:var(--radius-pill);padding:1px 8px;
+    font-size:var(--font-micro);white-space:nowrap;
+  }
+  .badge.ok{background:var(--ok-bg);border:1px solid var(--ok-bd);color:var(--ok)}
+  .badge.cur{background:rgba(122,162,255,.12);border:1px solid var(--accent-bd);color:var(--accent)}
+  html[data-theme="light"] .badge.cur{background:rgba(37,99,235,.08)}
+  .badge.dim{background:var(--surface2);border:1px solid var(--hairline);color:var(--text3)}
+  .pnote{font-size:var(--font-micro);color:var(--text3);margin:2px 0 8px;min-height:16px}
+  .pnote.warn-note{color:var(--warn)}
+
+  /* 步骤行：状态点 | 步骤号 | 标题 | 尾注 */
+  .steps{list-style:none;flex:1}
+  .st{
+    display:grid;grid-template-columns:12px 34px 1fr auto;gap:6px;align-items:center;
+    padding:3px 6px;border-radius:var(--radius-sm);font-size:12px;transition:background .12s;
+  }
+  .st:hover{background:var(--surface2)}
+  .st .sd{width:7px;height:7px;border-radius:50%;justify-self:center}
+  .st.done .sd{background:var(--ok)}
+  .st.pending .sd{border:1px solid var(--hairline2)}
+  .st.current .sd{background:var(--accent);animation:pulse 2s infinite}
+  .st .q{justify-self:center;font-size:10px;color:var(--text3)}
+  .st .sid{font-family:var(--mono);font-size:11px;color:var(--text3)}
+  .st.done .stl{color:var(--text2)}
+  .st.current .stl{color:var(--text);font-weight:500}
+  .st.pending .stl,.st.untracked .stl,.st.optional .stl{color:var(--text3)}
+  .st .tag{font-size:var(--font-micro);color:var(--text3);white-space:nowrap}
+
+  /* 产物物证行 */
+  .arts{
+    margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline);
+    display:flex;flex-wrap:wrap;gap:4px;align-items:center;
+  }
+  .art{
+    font-family:var(--mono);font-size:var(--font-micro);
+    border-radius:var(--radius-pill);padding:1px 8px;border:1px solid var(--hairline);
+    color:var(--text3);display:inline-flex;align-items:center;gap:4px;
+  }
+  .art::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.8}
+  .art.ok{border-color:var(--ok-bd);color:var(--ok);background:var(--ok-bg)}
+  .art.miss{border-color:var(--crit-bd);color:var(--crit);background:var(--crit-bg)}
+  .art.dim{opacity:.75}
+  .art-note{font-size:var(--font-micro);color:var(--text3)}
+
+  /* ===== 未变区块占位 ===== */
+  .ghost{
+    border:1px dashed var(--hairline2);border-radius:var(--radius-lg);
+    padding:16px 20px;color:var(--text3);font-size:12.5px;margin-bottom:var(--sp-lg);
+  }
+  .ghost b{color:var(--text2);font-weight:600}
+
+  /* ===== 设计说明 ===== */
+  details.design-notes{margin-top:6px}
+  details.design-notes summary{
+    cursor:pointer;font-size:12px;color:var(--text3);padding:6px 0;user-select:none;
+  }
+  details.design-notes summary:hover{color:var(--text2)}
+  .notes-body{border:1px solid var(--hairline);border-radius:var(--radius-md);padding:14px 16px;font-size:12px;color:var(--text2)}
+  .notes-body h4{font-size:12px;color:var(--text);margin:10px 0 4px}
+  .notes-body h4:first-child{margin-top:0}
+  .notes-body ul{padding-left:18px}
+  .notes-body li{margin:3px 0}
+  .demo-miss{
+    margin-top:10px;padding:10px 12px;border:1px solid var(--warn-bd);background:var(--warn-bg);
+    border-radius:var(--radius-md);font-size:11.5px;color:var(--text2);
+  }
+</style>
+</head>
+<body>
+<button id="themeBtn" title="切换深浅主题">◐ 深浅主题</button>
+<div class="stage-note">
+  <span>设计稿 · 静态 · 数据快照为真实任务（trellis-status-card）2026-08-25 18:45</span>
+  <span>页面背景为示意 · 插件实际渲染于 DSH 宿主内 · 右上角可切换主题</span>
+</div>
+
+<main class="panel">
+
+  <!-- hero：沿用现有设计（示意） -->
+  <header class="hero">
+    <div class="eyebrow">Trellis Workflow</div>
+    <div class="hero-row">
+      <span class="dot"></span>
+      <span class="task-title">trellis-status-card</span><span class="chev">▾</span>
+      <span class="pill status">进行中</span>
+      <span class="pill ghost-pill">手动</span>
+      <span class="spacer"></span>
+      <span class="fresh">3 秒前更新</span>
+      <button class="iconbtn" title="立即刷新">↻</button>
+    </div>
+  </header>
+
+  <!-- ══════════ 进度区（重设计核心）══════════ -->
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">进度</span>
+      <span class="card-meta">执行 · 质量检查 · 最近活动 刚刚</span>
+    </div>
+
+    <!-- 全局概览轨道：三节点，列位与下方卡片一一对齐 -->
+    <div class="stepper">
+      <div class="rail"></div>
+      <div class="seg"><span class="node ok">✓</span><span class="seg-label done">规划</span></div>
+      <div class="seg"><span class="node cur"><i></i></span><span class="seg-label on">执行</span></div>
+      <div class="seg"><span class="node"></span><span class="seg-label">收尾</span></div>
+    </div>
+
+    <div class="cols">
+
+      <!-- ── 规划卡（已完成形态）── -->
+      <article class="pcard">
+        <div class="pcard-head">
+          <span class="pname">规划</span>
+          <span class="badge ok">✓ 已完成</span>
+        </div>
+        <div class="pnote warn-note" title="prd.md mtime 晚于 meta.prd_confirmed 时间戳">⚠ PRD 确认后有修订（18:06）——请复核</div>
+        <ol class="steps">
+          <li class="st done"><i class="sd"></i><span class="sid">1.0</span><span class="stl">创建任务</span><span class="tag"></span></li>
+          <li class="st done"><i class="sd"></i><span class="sid">1.1</span><span class="stl">需求探索</span><span class="tag"></span></li>
+          <li class="st done"><i class="sd"></i><span class="sid">1.1b</span><span class="stl">测试方案设计</span><span class="tag"></span></li>
+          <li class="st untracked"><span class="q">？</span><span class="sid">1.2</span><span class="stl">调研</span><span class="tag">可选</span></li>
+          <li class="st done"><i class="sd"></i><span class="sid">1.3</span><span class="stl">配置 context</span><span class="tag"></span></li>
+          <li class="st done"><i class="sd"></i><span class="sid">1.4</span><span class="stl">激活任务</span><span class="tag"></span></li>
+        </ol>
+        <div class="arts">
+          <span class="art ok">prd.md</span>
+          <span class="art ok">design.md</span>
+          <span class="art ok">implement.md</span>
+          <span class="art ok">test-plan-unit</span>
+          <span class="art ok">test-plan-intg</span>
+          <span class="art ok">accept-matrix</span>
+          <span class="art ok">before.json</span>
+        </div>
+      </article>
+
+      <!-- ── 执行卡（进行中形态 · accent 突出）── -->
+      <article class="pcard cur-card">
+        <div class="pcard-head">
+          <span class="pname">执行</span>
+          <span class="badge cur">● 进行中 · 质量检查</span>
+        </div>
+        <div class="pnote">最近活动 刚刚 · 门禁 21 次全部通过</div>
+        <ol class="steps">
+          <li class="st done"><i class="sd"></i><span class="sid">2.1</span><span class="stl">实现</span><span class="tag"></span></li>
+          <li class="st done"><i class="sd"></i><span class="sid">2.1a</span><span class="stl">测试基线门禁</span><span class="tag"></span></li>
+          <li class="st done"><i class="sd"></i><span class="sid">2.1b</span><span class="stl">集成验证</span><span class="tag"></span></li>
+          <li class="st done"><i class="sd"></i><span class="sid">2.2</span><span class="stl">质量检查</span><span class="tag"></span></li>
+          <li class="st untracked"><span class="q">？</span><span class="sid">2.2b</span><span class="stl">独立验收验证</span><span class="tag">条件</span></li>
+          <li class="st optional"><span class="q">⊘</span><span class="sid">2.3</span><span class="stl">回滚</span><span class="tag">按需</span></li>
+        </ol>
+        <div class="arts">
+          <span class="art ok">after.json</span>
+          <span class="art ok">diff.json</span>
+          <span class="art ok">test-report-unit</span>
+          <span class="art ok">test-report-intg</span>
+        </div>
+      </article>
+
+      <!-- ── 收尾卡（未开始形态 · 淡显）── -->
+      <article class="pcard">
+        <div class="pcard-head">
+          <span class="pname">收尾</span>
+          <span class="badge dim">未开始</span>
+        </div>
+        <div class="pnote">3.3 / 3.4 为仓库动作，不落任务目录产物</div>
+        <ol class="steps">
+          <li class="st untracked"><span class="q">？</span><span class="sid">3.2</span><span class="stl">调试复盘</span><span class="tag">按需</span></li>
+          <li class="st untracked"><span class="q">？</span><span class="sid">3.3</span><span class="stl">Spec 更新</span><span class="tag">无锚点</span></li>
+          <li class="st pending"><i class="sd"></i><span class="sid">3.4</span><span class="stl">提交变更</span><span class="tag">待 commit</span></li>
+          <li class="st untracked"><span class="q">？</span><span class="sid">3.5</span><span class="stl">收尾提醒</span><span class="tag">对话型</span></li>
+        </ol>
+        <div class="arts">
+          <span class="art dim">commit — 未提交</span>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ══════════ 其余区块不变（占位示意）══════════ -->
+  <div class="ghost"><b>② 需要你介入</b> —— 本区块不变：收件箱 + 段级告警仍在此显示（PRD 修订 / 证据滞后 / 熔断…），全部正常时安心态。</div>
+  <div class="ghost"><b>③ 最近动态</b> · <b>④ 门禁与基线</b> —— 不变：按天分组竖轨时间线 / 默认折叠的明细卡。</div>
+
+  <!-- ══════════ 设计说明 ══════════ -->
+  <details class="design-notes">
+    <summary>▸ 设计说明（决策依据与缺失形态示例）</summary>
+    <div class="notes-body">
+      <h4>1 · 布局：轨道 + 三列卡片</h4>
+      <ul>
+        <li>顶部 stepper 保留，作为全局概览（一眼看在哪个段）；连接线颜色编码段间进度。</li>
+        <li>每个段位节点正下方对齐一张卡片，<b>三段步骤全部常显</b>——解决"只看得到当前段"的问题。</li>
+        <li>窄容器（&lt;720px）自动降级为单列纵排。</li>
+      </ul>
+      <h4>2 · 每张卡片三层结构</h4>
+      <ul>
+        <li><b>头部</b>：段名 + 状态徽章（已完成 ✓ / 进行中 ● / 未开始）+ 段级信息（PRD 修订告警就近挂在规划卡；最近活动挂在执行卡）。</li>
+        <li><b>步骤列表</b>：每步一行（状态点 · 步骤号 · 标题 · 尾注）。五态：<b>✓ 完成</b>（锚点命中）/ <b>● 当前</b>（accent 呼吸，推断位）/ <b>○ 未开始</b> / <b>？ 无锚点</b>（不可观测就承认）/ <b>⊘ 按需·未触发</b>。</li>
+        <li><b>产物物证行</b>：该段必备产物徽章，存在的绿、缺失的红——缺失<b>就近</b>显示在所属段，不再集中一行。</li>
+      </ul>
+      <h4>3 · 视觉权重分档</h4>
+      <ul>
+        <li>进行中卡片：accent 顶线 + 微光边框，全页唯一强调点。</li>
+        <li>已完成卡片：安静（✓ 徽章 + 灰阶内容），信息完整可读但不出声。</li>
+        <li>未开始卡片：最淡（text3 基调），仍可见全部步骤与"待 commit"锚点。</li>
+      </ul>
+      <h4>4 · 实现侧影响（确认后执行）</h4>
+      <ul>
+        <li>payload 扩展：<code>phase.steps</code>（仅当前段）→ <code>phases[]</code>，每段含 steps + artifacts 状态；契约只加不改，胶囊与收件箱不动。</li>
+        <li>结构仍解析自 workflow.md，锚点语义仍来自 phase-map.json——本设计不改变 R10 声明化架构。</li>
+      </ul>
+      <div class="demo-miss">
+        <b>缺失形态示例</b>（当前快照恰好全绿，特此示意）：当某产物缺失时，所属卡片的物证行就近显示
+        <span class="art miss">verification-contract.json</span>，
+        若该段因此未达成，卡片头部徽章变为
+        <span class="badge" style="background:var(--warn-bg);border:1px solid var(--warn-bd);color:var(--warn)">⚠ 产物缺失</span>。
+      </div>
+    </div>
+  </details>
+
+</main>
+
+<script>
+  const btn = document.getElementById('themeBtn');
+  btn.addEventListener('click', () => {
+    const h = document.documentElement;
+    h.dataset.theme = h.dataset.theme === 'dark' ? 'light' : 'dark';
+  });
+</script>
+</body>
+</html>

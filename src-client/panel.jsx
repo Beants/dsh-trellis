@@ -1,0 +1,1966 @@
+/**
+ * "trellis workflow" view tab — registered into conversation.view, rendered
+ * when the user activates it. Pure display: every conclusion was computed
+ * host-side and arrives via the shared poller store.
+ *
+ * Visual layer (PRD R9 / AC14): every color, radius, spacing and font-size
+ * flows from src-client/theme.js (`tc` / `statusTint` / RADIUS / SPACE /
+ * FONT). Raw color literals are FORBIDDEN in this file — the hex/rgb grep
+ * in AC14 must stay empty. ensureStyles() injects the enhancement layer
+ * (hover/focus/pulse/scrollbar) once; the core look is inline so a CSP that
+ * blocks <style> injection still gets a fully-designed card.
+ */
+import React from "react";
+import { useStore, useSessionFacts, usePolling } from "./hooks.js";
+import { setTaskId, refreshNow } from "./store.js";
+import { RADIUS, SPACE, FONT, tc, statusTint, ensureStyles } from "./theme.js";
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+
+/** Task status → Chinese label + statusTint kind (hero dot & status pill). */
+const TASK_STATUS = {
+  in_progress: { label: "进行中", kind: "info" },
+  planning: { label: "规划中", kind: "info" },
+  completed: { label: "已完成", kind: "ok" },
+};
+
+/**
+ * Timeline stamps render in the viewer's LOCAL timezone. Evidence files
+ * store UTC ISO strings ("2026-08-25T05:55:22Z") — slicing the raw string
+ * showed UTC clock, which reads wrong on a local dashboard and hides the
+ * date entirely (events from 08-24 and 08-25 rendered identically).
+ * dateLabel powers the per-day dividers (今天/昨天/MM-DD); timeLabel powers
+ * the per-row HH:MM. Unparseable ts yields no date (no divider, no
+ * grouping) and timeLabel falls back to the legacy raw slice.
+ */
+const pad2 = (n) => String(n).padStart(2, "0");
+
+function parseLocal(ts) {
+  if (!ts) return null;
+  const d = new Date(ts);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+const sameLocalDay = (a, b) =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
+
+function dateLabel(ts) {
+  const d = parseLocal(ts);
+  if (!d) return null;
+  const now = new Date();
+  if (sameLocalDay(d, now)) return "今天";
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (sameLocalDay(d, yesterday)) return "昨天";
+  return `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function timeLabel(ts) {
+  const d = parseLocal(ts);
+  if (!d) return String(ts).replace(/^.*T/, "").slice(0, 5);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/** Card shell: surface + hairline + radius; header = title + optional meta. */
+function Card({ title, meta, children }) {
+  return React.createElement(
+    "section",
+    {
+      style: {
+        background: tc.surface,
+        border: `1px solid ${tc.hairline}`,
+        borderRadius: RADIUS.lg,
+        padding: SPACE.lg,
+        marginBottom: SPACE.lg,
+      },
+    },
+    title
+      ? React.createElement(
+          "div",
+          {
+            style: {
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: SPACE.sm,
+              marginBottom: SPACE.md,
+            },
+          },
+          typeof title === "string"
+            ? React.createElement(
+                "div",
+                { style: { fontSize: FONT.body, fontWeight: 600, color: tc.text2 } },
+                title,
+              )
+            : title,
+          meta != null
+            ? React.createElement(
+                "div",
+                { style: { fontSize: FONT.micro, color: tc.text3, whiteSpace: "nowrap" } },
+                meta,
+              )
+            : null,
+        )
+      : null,
+    children,
+  );
+}
+
+/** Centered muted state for loading / non-Trellis / no-cwd. */
+function EmptyState({ children }) {
+  return React.createElement(
+    "div",
+    {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        height: "100%",
+        padding: SPACE.xl,
+        color: tc.text3,
+        fontSize: FONT.body,
+        textAlign: "center",
+      },
+    },
+    children,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Header hero: eyebrow + task picker + status + refresh
+// ---------------------------------------------------------------------------
+
+/**
+ * Task picker — borderless "title-style" select (.tc-titleselect): the task
+ * id IS the display, styled like the card heading it sits beside. Lists
+ * un-archived tasks, value = current task id. onChange persists to
+ * sessionStorage via the store and triggers an immediate fetch so the pill
+ * + panel update within the click (not after the 5 s poll).
+ *
+ * When the current task id is not in the list (stale manual pick after
+ * archive), a disabled placeholder keeps the select honest rather than
+ * silently switching to the first option.
+ */
+function TaskPicker({ sessionId, tasks, currentTaskId }) {
+  if (!tasks || tasks.length === 0) return null;
+  const inList = tasks.some((t) => t.id === currentTaskId);
+  const options = [];
+  if (!inList && currentTaskId) {
+    options.push(
+      React.createElement(
+        "option",
+        { key: "__stale", value: currentTaskId, disabled: true },
+        `${currentTaskId}（已不在清单）`,
+      ),
+    );
+  }
+  for (const t of tasks) {
+    const statusLabel = TASK_STATUS[t.status]?.label ?? t.status;
+    options.push(
+      React.createElement(
+        "option",
+        { key: t.id, value: t.id },
+        `${t.id}${statusLabel ? ` · ${statusLabel}` : ""}`,
+      ),
+    );
+  }
+  return React.createElement(
+    "span",
+    { style: { display: "inline-flex", alignItems: "center", gap: SPACE.xs, minWidth: 0 } },
+    React.createElement(
+      "select",
+      {
+        className: "tc-titleselect",
+        value: currentTaskId ?? "",
+        onChange: (e) => {
+          const value = e.target.value;
+          setTaskId(sessionId, value || null);
+          refreshNow();
+        },
+        style: {
+          fontSize: FONT.title,
+          fontWeight: 600,
+          color: tc.text,
+          background: "transparent",
+          border: "none",
+          outline: "none",
+          padding: "2px 0",
+          appearance: "none",
+          WebkitAppearance: "none",
+          maxWidth: 260,
+          cursor: "pointer",
+        },
+      },
+      options,
+    ),
+    React.createElement(
+      "span",
+      { style: { fontSize: 10, color: tc.text3, flex: "none", pointerEvents: "none" } },
+      "▾",
+    ),
+  );
+}
+
+/**
+ * RefreshControl — "↻" ghost icon button (.tc-iconbtn) + "N 秒前更新"
+ * freshness label. Re-renders every second via a local interval so the
+ * label stays honest. The label only counts successful fetches
+ * (snap.updatedAt); a failed fetch preserves the old timestamp so the
+ * label never lies (AC13). The button stays clickable even on failure —
+ * explicit retry is the point.
+ */
+function RefreshControl({ snap }) {
+  const [, setTick] = React.useState(0);
+  React.useEffect(() => {
+    const id = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const updatedAt = snap?.updatedAt ?? null;
+  let label = null;
+  if (updatedAt != null) {
+    const secs = Math.max(0, Math.floor((Date.now() - updatedAt) / 1000));
+    if (secs < 60) {
+      label = `${secs} 秒前更新`;
+    } else if (secs < 3600) {
+      label = `${Math.floor(secs / 60)} 分 ${secs % 60} 秒前更新`;
+    } else {
+      const h = Math.floor(secs / 3600);
+      const m = Math.floor((secs % 3600) / 60);
+      label = `${h} 时 ${m} 分前更新`;
+    }
+  }
+  return React.createElement(
+    "span",
+    {
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: SPACE.xs,
+        marginLeft: "auto",
+        flex: "none",
+      },
+    },
+    React.createElement(
+      "button",
+      {
+        type: "button",
+        className: "tc-iconbtn",
+        onClick: () => refreshNow(),
+        title: "立即刷新",
+        // Inline ghost baseline: keeps the resting look even when the
+        // enhancement stylesheet is blocked (hover then comes from .tc-iconbtn).
+        style: {
+          width: 26,
+          height: 26,
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 0,
+          background: "transparent",
+          border: `1px solid transparent`,
+          borderRadius: RADIUS.pill,
+          color: "inherit",
+          font: "inherit",
+          fontSize: FONT.body,
+          cursor: "pointer",
+        },
+      },
+      "↻",
+    ),
+    label
+      ? React.createElement(
+          "span",
+          {
+            style: {
+              fontSize: FONT.micro,
+              color: tc.text3,
+              fontVariantNumeric: "tabular-nums",
+              maxWidth: 120,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            },
+          },
+          label,
+        )
+      : null,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 进度 — stepper + missing strip + verification-chain chips
+// ---------------------------------------------------------------------------
+
+// Three-tier track aligned to workflow.md's Phase Index (PRD R4① / AC15,
+// 2026-08-25 realign): 规划（Phase 1）→ 执行（Phase 2）→ 收尾（Phase 3）.
+// The old five-segment track promoted artifact-inferred intermediates
+// ("激活"/"检查") to top-level segments — they now live as execute-tier
+// sub-states (subLabel under the current node).
+const STEPS = [
+  ["plan", "规划"],
+  ["execute", "执行"],
+  ["finish", "收尾"],
+];
+
+/**
+ * Three-step stepper: 22px nodes joined by 2px connector lines (accent up to
+ * the current node, ok tint into a done node, hairline after). The current
+ * node carries a 6px inner accent dot, the tc-pulse breathing ring, and its
+ * sub-state label (phase.subLabel) beneath the segment name. The done
+ * sub-state (收尾·已完成) turns every node ✓ with no current node.
+ * Connector segments stop 11px short of each node's center (they never
+ * run under a node), so translucent node washes stay clean.
+ */
+function ProgressTrack({ phase }) {
+  const currentIdx = STEPS.findIndex(([key]) => key === phase?.step);
+  const allDone = phase?.subState === "done";
+  const missingByStep = new Map((phase?.missing ?? []).map((m) => [m.step, m]));
+  const okTint = statusTint("ok");
+  const stateOf = (i) => {
+    if (missingByStep.has(STEPS[i][0])) return "missing";
+    if (allDone || i < currentIdx) return "done";
+    if (i === currentIdx) return "active";
+    return "pending";
+  };
+  const connectorInto = (i) => {
+    const s = stateOf(i);
+    if (s === "done") return okTint.fg;
+    if (s === "active") return tc.accent;
+    return tc.hairline;
+  };
+  return React.createElement(
+    "div",
+    { style: { display: "flex", alignItems: "flex-start" } },
+    STEPS.map(([key, label], i) => {
+      const state = stateOf(i);
+      let nodeStyle;
+      if (state === "missing") {
+        const t = statusTint("critical");
+        nodeStyle = { border: `2px dashed ${t.fg}`, background: "transparent", color: t.fg };
+      } else if (state === "done") {
+        nodeStyle = {
+          border: `1px solid ${okTint.border}`,
+          background: okTint.bg,
+          color: okTint.fg,
+        };
+      } else if (state === "active") {
+        nodeStyle = { border: `2px solid ${tc.accent}`, background: tc.surface, color: tc.accent };
+      } else {
+        nodeStyle = { border: `1px solid ${tc.hairline}`, background: "transparent" };
+      }
+      const labelStyle =
+        state === "active"
+          ? { color: tc.text, fontWeight: 600 }
+          : state === "done" || state === "missing"
+            ? { color: tc.text2, fontWeight: 400 }
+            : { color: tc.text3, fontWeight: 400 };
+      return React.createElement(
+        "div",
+        {
+          key,
+          style: {
+            position: "relative",
+            flex: "1 1 0",
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 6,
+          },
+        },
+        i > 0
+          ? React.createElement("span", {
+              style: {
+                position: "absolute",
+                top: 10,
+                left: 0,
+                right: "50%",
+                marginRight: 11,
+                height: 2,
+                background: connectorInto(i),
+              },
+            })
+          : null,
+        i < STEPS.length - 1
+          ? React.createElement("span", {
+              style: {
+                position: "absolute",
+                top: 10,
+                left: "50%",
+                marginLeft: 11,
+                right: 0,
+                height: 2,
+                background: connectorInto(i + 1),
+              },
+            })
+          : null,
+        React.createElement(
+          "span",
+          {
+            className: state === "active" ? "tc-pulse" : undefined,
+            style: {
+              width: 22,
+              height: 22,
+              borderRadius: "50%",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 11,
+              fontWeight: 600,
+              flex: "none",
+              ...nodeStyle,
+            },
+          },
+          state === "missing"
+            ? "⚠"
+            : state === "done"
+              ? "✓"
+              : state === "active"
+                ? React.createElement("span", {
+                    style: {
+                      width: 6,
+                      height: 6,
+                      borderRadius: "50%",
+                      background: tc.accent,
+                      display: "inline-block",
+                    },
+                  })
+                : null,
+        ),
+        React.createElement(
+          "span",
+          { style: { fontSize: 11, textAlign: "center", ...labelStyle } },
+          label,
+        ),
+        // sub-state rides under the CURRENT segment only (done collapses
+        // the track — its 已完成 shows in the card meta line instead)
+        state === "active" && phase?.subLabel
+          ? React.createElement(
+              "span",
+              {
+                style: {
+                  fontSize: FONT.micro,
+                  color: tc.text3,
+                  textAlign: "center",
+                  marginTop: -2,
+                },
+              },
+              phase.subLabel,
+            )
+          : null,
+      );
+    }),
+  );
+}
+
+/** Chain node status → statusTint kind (not-required is styled separately). */
+const CHAIN_TINT = {
+  pass: "ok",
+  fail: "critical",
+  warn: "warn",
+  skipped: "neutral",
+  "pending-required": "critical",
+};
+
+/**
+ * ── 段位卡片（R11 redesign / AC18, design/progress-cards.html）─────────
+ *
+ * The round-5 single-strip (active segment only) is replaced by per-segment
+ * cards showing ALL segments at once: an overview stepper whose grid columns
+ * align 1:1 with the cards below, then one card per segment (head/badge +
+ * note + steps + artifact evidence row). States arrive host-side via
+ * phases[] — this layer only renders.
+ */
+
+/** Artifact display names (mock convention: basename kept short). */
+const ART_SHORT = {
+  "test-plan-unit.md": "test-plan-unit",
+  "test-plan-integration.md": "test-plan-intg",
+  "test-report-unit.md": "test-report-unit",
+  "test-report-integration.md": "test-report-intg",
+  "acceptance-matrix.md": "accept-matrix",
+  "verification-contract.json": "verify-contract",
+  "baseline/before.json": "before.json",
+  "baseline/after.json": "after.json",
+  "baseline/diff.json": "diff.json",
+};
+
+function artDisplayName(name) {
+  return ART_SHORT[name] ?? String(name).split("/").pop();
+}
+
+/**
+ * 产物直开 (R12 直开二次升级): present artifacts open in the user's OS
+ * default editor through DSH's NATIVE channel — the same wiring the in-chat
+ * "Edit <file>" chip uses: onClick → workspaces.openPath(abs) → RPC
+ * host.openPath → host openNativePath → macOS `open` / win32 explorer /
+ * linux xdg-open. No editor-protocol registration dependency, no browser
+ * confirmation dialog, honors the user's actual default app.
+ *
+ * openPath is an RPC call, so the badge is a BUTTON (no href to build).
+ * When the workspaces service is unavailable (not yet mounted / API drift /
+ * unusual seat), degrade to the round-7 /api/artifact text link — the
+ * construction lives in artifactHref() so both renderings share pill styles.
+ */
+function artifactHref(cwd, taskId, name) {
+  return `/trellis-card/api/artifact?${new URLSearchParams({
+    cwd,
+    task: taskId,
+    name,
+  }).toString()}`;
+}
+
+/**
+ * Overview stepper driven by phases[]: one grid column per segment so each
+ * node column-aligns with its card below (the mock's core layout trick).
+ * 26px nodes joined by 2px connector halves colored by the TARGET node's
+ * state — ok into done, accent into current/missing, hairline after.
+ * Connector segments stop 13px short of each node's center so translucent
+ * node washes stay clean.
+ */
+function PhaseStepper({ phases }) {
+  const n = phases.length;
+  const okTint = statusTint("ok");
+  const connectorInto = (i) => {
+    const s = phases[i].state;
+    if (s === "done") return okTint.fg;
+    if (s === "current" || s === "missing") return tc.accent;
+    return tc.hairline;
+  };
+  return React.createElement(
+    "div",
+    {
+      style: {
+        display: "grid",
+        gridTemplateColumns: `repeat(${n}, 1fr)`,
+        margin: `${SPACE.xs}px 0 ${SPACE.md}px`,
+      },
+    },
+    phases.map((p, i) => {
+      const state = p.state;
+      let nodeStyle;
+      if (state === "missing") {
+        const t = statusTint("critical");
+        nodeStyle = { border: `2px dashed ${t.fg}`, background: "transparent", color: t.fg };
+      } else if (state === "done") {
+        nodeStyle = { border: `2px solid ${okTint.fg}`, background: "transparent", color: okTint.fg };
+      } else if (state === "current") {
+        nodeStyle = { border: `2px solid ${tc.accent}`, background: tc.surface, color: tc.accent };
+      } else {
+        nodeStyle = { border: `1px solid ${tc.hairline}`, background: "transparent" };
+      }
+      const labelStyle =
+        state === "current"
+          ? { color: tc.text, fontWeight: 600 }
+          : state === "done" || state === "missing"
+            ? { color: tc.text2, fontWeight: 400 }
+            : { color: tc.text3, fontWeight: 400 };
+      return React.createElement(
+        "div",
+        {
+          key: p.id,
+          style: {
+            position: "relative",
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 5,
+          },
+        },
+        i > 0
+          ? React.createElement("span", {
+              style: {
+                position: "absolute",
+                top: 12,
+                left: 0,
+                right: "50%",
+                marginRight: 13,
+                height: 2,
+                background: connectorInto(i),
+              },
+            })
+          : null,
+        i < n - 1
+          ? React.createElement("span", {
+              style: {
+                position: "absolute",
+                top: 12,
+                left: "50%",
+                marginLeft: 13,
+                right: 0,
+                height: 2,
+                background: connectorInto(i + 1),
+              },
+            })
+          : null,
+        React.createElement(
+          "span",
+          {
+            className: state === "current" ? "tc-pulse" : undefined,
+            style: {
+              width: 26,
+              height: 26,
+              borderRadius: "50%",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 11,
+              fontWeight: 600,
+              flex: "none",
+              ...nodeStyle,
+            },
+          },
+          state === "missing"
+            ? "⚠"
+            : state === "done"
+              ? "✓"
+              : state === "current"
+                ? React.createElement("span", {
+                    style: {
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      background: tc.accent,
+                      display: "inline-block",
+                    },
+                  })
+                : null,
+        ),
+        React.createElement(
+          "span",
+          { style: { fontSize: 12, textAlign: "center", ...labelStyle } },
+          p.label,
+        ),
+      );
+    }),
+  );
+}
+
+/**
+ * One step row inside a segment card: state cell · mono step id · label ·
+ * terse tag. Five states: done ✓ (ok dot) / current ● (accent dot + pulse,
+ * inference not fact) / pending ○ (hollow) / untracked ？ (no anchor —
+ * honest absence) / optional-not-done ⊘ (on demand, not triggered).
+ */
+function StepRow({ s }) {
+  const done = s.state === "done";
+  const current = s.state === "current";
+  const untracked = s.state === "untracked";
+  const optionalPending = s.optional && !done && !current && !untracked;
+  const labelColor = current ? tc.text : done ? tc.text2 : tc.text3;
+  const title = untracked
+    ? (s.reason ?? "无锚点，不判定完成")
+    : current
+      ? "推断的当前步（锚点证据推断，非事实）"
+      : undefined;
+  return React.createElement(
+    "div",
+    {
+      title,
+      style: {
+        display: "grid",
+        gridTemplateColumns: "12px 34px 1fr auto",
+        columnGap: 6,
+        alignItems: "center",
+        padding: "3px 6px",
+        borderRadius: RADIUS.sm,
+        fontSize: 12,
+      },
+    },
+    untracked
+      ? React.createElement(
+          "span",
+          { style: { justifySelf: "center", fontSize: 10, color: tc.text3 } },
+          "？",
+        )
+      : optionalPending
+        ? React.createElement(
+            "span",
+            { style: { justifySelf: "center", fontSize: 10, color: tc.text3 } },
+            "⊘",
+          )
+        : React.createElement("span", {
+            className: current ? "tc-pulse" : undefined,
+            style: {
+              width: 7,
+              height: 7,
+              borderRadius: "50%",
+              justifySelf: "center",
+              boxSizing: "border-box",
+              ...(done
+                ? { background: statusTint("ok").fg }
+                : current
+                  ? { background: tc.accent }
+                  : { background: "transparent", border: `1px solid ${tc.hairline}` }),
+            },
+          }),
+    React.createElement(
+      "span",
+      { style: { fontFamily: MONO_STACK, fontSize: 11, color: tc.text3 } },
+      s.id,
+    ),
+    React.createElement(
+      "span",
+      {
+        style: {
+          color: labelColor,
+          fontWeight: current ? 500 : 400,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        },
+      },
+      s.label,
+    ),
+    s.tag
+      ? React.createElement(
+          "span",
+          { style: { fontSize: FONT.micro, color: tc.text3, whiteSpace: "nowrap" } },
+          s.tag,
+        )
+      : null,
+  );
+}
+
+/**
+ * One segment card (mock .pcard): head = segment name + state badge; note =
+ * segment-level info (warn-colored for PRD 修订 / 疑似卡住 — the two note
+ * strings our host emits with alarm semantics); body = step rows; bottom =
+ * artifact evidence pills (present ok / missing-and-reached critical /
+ * future-missing neutral dim). The ACTIVE segment (current or missing) is
+ * the page's only emphasis point: 2px top bar + soft ring; done cards stay
+ * quiet, future cards dimmest but fully visible.
+ */
+function PhaseCard({ p, cwd, taskDir, taskId, workspaces }) {
+  const isCurrent = p.state === "current";
+  const isMissing = p.state === "missing";
+  const emphasized = isCurrent || isMissing;
+  const reached = p.state !== "pending";
+  const infoTint = statusTint("info");
+  const warnTint = statusTint("warn");
+  const okTint = statusTint("ok");
+  const critTint = statusTint("critical");
+  const badgeTint = isCurrent
+    ? infoTint
+    : isMissing
+      ? warnTint
+      : p.state === "done"
+        ? okTint
+        : { fg: tc.text3, bg: tc.surface2, border: tc.hairline };
+  // Warn classification matches the two alarm-ish note strings the host
+  // generates (PRD 确认后有修订… / …疑似卡住); everything else is neutral.
+  const noteIsWarn = /修订|卡住/.test(String(p.note ?? ""));
+  return React.createElement(
+    "div",
+    {
+      style: {
+        position: "relative",
+        background: tc.surface,
+        border: `1px solid ${isCurrent ? infoTint.border : isMissing ? warnTint.border : tc.hairline}`,
+        borderRadius: RADIUS.md,
+        padding: SPACE.md,
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        minWidth: 0,
+        ...(isCurrent ? { boxShadow: `0 0 0 1px ${tc.accentSoft}` } : {}),
+      },
+    },
+    // inline styles cannot do ::before — the emphasized top bar is a real div
+    emphasized
+      ? React.createElement("span", {
+          style: {
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 2,
+            background: isMissing ? warnTint.fg : tc.accent,
+          },
+        })
+      : null,
+    React.createElement(
+      "div",
+      { style: { display: "flex", alignItems: "center", gap: SPACE.sm, marginBottom: 2 } },
+      React.createElement(
+        "span",
+        { style: { fontSize: 13, fontWeight: 600, color: tc.text } },
+        p.label,
+      ),
+      React.createElement(
+        "span",
+        {
+          style: {
+            marginLeft: "auto",
+            borderRadius: RADIUS.pill,
+            padding: "1px 8px",
+            fontSize: FONT.micro,
+            whiteSpace: "nowrap",
+            flex: "none",
+            color: badgeTint.fg,
+            background: badgeTint.bg,
+            border: `1px solid ${badgeTint.border}`,
+          },
+        },
+        p.badge,
+      ),
+    ),
+    React.createElement(
+      "div",
+      {
+        title: noteIsWarn ? "prd.md mtime 晚于 meta.prd_confirmed 时间戳" : undefined,
+        style: {
+          fontSize: FONT.micro,
+          color: noteIsWarn ? warnTint.fg : tc.text3,
+          margin: "2px 0 8px",
+          minHeight: 16, // rows align across cards even when a note is null
+        },
+      },
+      p.note ?? "",
+    ),
+    React.createElement(
+      "div",
+      { style: { display: "flex", flexDirection: "column", flex: 1, minWidth: 0 } },
+      (p.steps ?? []).map((s) => React.createElement(StepRow, { key: s.id, s })),
+    ),
+    (p.artifacts ?? []).length > 0
+      ? React.createElement(
+          "div",
+          {
+            style: {
+              marginTop: 10,
+              paddingTop: 10,
+              borderTop: `1px solid ${tc.hairline}`,
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 4,
+              alignItems: "center",
+            },
+          },
+          p.artifacts.map((a) => {
+            // missing artifacts are alarming ONLY on reached segments; a
+            // future segment's not-yet-written artifacts are neutral dim.
+            const tint = a.present
+              ? okTint
+              : reached
+                ? critTint
+                : { fg: tc.text3, bg: "transparent", border: tc.hairline };
+            const pillStyle = {
+              fontFamily: MONO_STACK,
+              fontSize: FONT.micro,
+              borderRadius: RADIUS.pill,
+              padding: "1px 8px",
+              border: `1px solid ${tint.border}`,
+              color: tint.fg,
+              background: tint.bg,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              flex: "none",
+              ...(a.present || reached ? {} : { opacity: 0.75 }),
+            };
+            const dot = React.createElement("span", {
+              style: {
+                width: 5,
+                height: 5,
+                borderRadius: "50%",
+                background: "currentColor",
+                opacity: 0.8,
+                flex: "none",
+              },
+            });
+            // 产物直开 (R12 直开二次升级): present artifacts open in the
+            // user's OS-default editor via DSH's NATIVE channel — the same
+            // openFile → workspaces.openPath → host.openPath RPC → `open`
+            // chain the in-chat Edit chip uses. Button (not <a>): openPath
+            // is an RPC call with no URL to build. Service unavailable →
+            // degrade to the /api/artifact text link. Missing artifacts
+            // stay non-clickable.
+            if (a.present && cwd && taskDir) {
+              const absolutePath = `${cwd}/.trellis/tasks/${taskDir}/${a.name}`;
+              const title = `${a.name} · 点击在编辑器中打开（${absolutePath}）`;
+              const openPath =
+                workspaces && typeof workspaces.openPath === "function"
+                  ? workspaces.openPath
+                  : null;
+              if (openPath) {
+                return React.createElement(
+                  "button",
+                  {
+                    key: a.name,
+                    type: "button",
+                    className: "tc-art-link",
+                    title,
+                    onClick: () => {
+                      try {
+                        const p = openPath(absolutePath);
+                        if (p && typeof p.catch === "function") p.catch(() => {});
+                      } catch {
+                        // silent degrade — title already carries the path
+                      }
+                    },
+                    style: { ...pillStyle, textDecoration: "none", cursor: "pointer" },
+                  },
+                  dot,
+                  artDisplayName(a.name),
+                );
+              }
+              // fallback: no workspaces service (or API drift) → round-7
+              // text link to the host-side read-only endpoint
+              return React.createElement(
+                "a",
+                {
+                  key: a.name,
+                  href: artifactHref(cwd, taskId ?? taskDir, a.name),
+                  target: "_blank",
+                  rel: "noopener",
+                  className: "tc-art-link",
+                  title,
+                  style: { ...pillStyle, textDecoration: "none", cursor: "pointer" },
+                },
+                dot,
+                artDisplayName(a.name),
+              );
+            }
+            return React.createElement(
+              "span",
+              {
+                key: a.name,
+                title: a.present ? a.name : `${a.name} · 缺失`,
+                style: { ...pillStyle, cursor: "default" },
+              },
+              dot,
+              artDisplayName(a.name),
+            );
+          }),
+        )
+      : null,
+  );
+}
+
+/**
+ * The segment-card grid. Base column count is INLINE (CSP-safe); the
+ * <720px single-column fallback lives in theme.js's .tc-phase-cols media
+ * query (media queries cannot be expressed inline).
+ */
+function PhaseCards({ phases, cwd, taskDir, taskId, workspaces }) {
+  return React.createElement(
+    "div",
+    {
+      className: "tc-phase-cols",
+      style: {
+        display: "grid",
+        gridTemplateColumns: `repeat(${phases.length}, 1fr)`,
+        gap: SPACE.md,
+      },
+    },
+    phases.map((p) =>
+      React.createElement(PhaseCard, { key: p.id, p, cwd, taskDir, taskId, workspaces }),
+    ),
+  );
+}
+
+/**
+ * Verification-chain chip (PRD R7): pill with a leading 7px status dot.
+ * Click toggles the node's output inset below the chip. Not-required nodes
+ * render muted (dashed hairline) and carry their explanation in the title
+ * tooltip instead of inline text.
+ */
+function ChainChip({ node }) {
+  const [open, setOpen] = React.useState(false);
+  const notRequired = !node.required;
+  const tint = statusTint(CHAIN_TINT[node.status] ?? "neutral");
+  const chipStyle = open
+    ? { border: `1px solid ${tc.accent}`, background: tc.surface2, color: tc.text }
+    : notRequired
+      ? { border: `1px dashed ${tc.hairline}`, background: "transparent", color: tc.text3 }
+      : { border: `1px solid ${tint.border}`, background: tint.bg, color: tc.text };
+  return React.createElement(
+    "div",
+    { style: { display: "flex", flexDirection: "column", alignItems: "flex-start", maxWidth: "100%" } },
+    React.createElement(
+      "span",
+      {
+        style: {
+          display: "inline-flex",
+          alignItems: "center",
+          gap: SPACE.xs,
+          flexWrap: "wrap",
+        },
+      },
+      React.createElement(
+        "button",
+        {
+          type: "button",
+          className: `tc-chip${notRequired ? " is-muted" : ""}`,
+          onClick: () => setOpen((v) => !v),
+          title: notRequired
+            ? "非本次要求"
+            : node.trigger
+              ? `触发：${node.trigger}`
+              : undefined,
+          style: {
+            // font shorthand BEFORE fontSize — the shorthand resets size
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            borderRadius: RADIUS.pill,
+            padding: "3px 10px",
+            font: "inherit",
+            fontSize: FONT.body,
+            ...chipStyle,
+          },
+        },
+        React.createElement("span", {
+          style: {
+            width: 7,
+            height: 7,
+            borderRadius: "50%",
+            background: notRequired && !open ? tc.text3 : tint.fg,
+            flex: "none",
+          },
+        }),
+        node.label,
+      ),
+      node.trigger
+        ? React.createElement(
+            "span",
+            { style: { fontSize: FONT.micro, color: tc.text3 } },
+            `触发：${node.trigger}`,
+          )
+        : null,
+    ),
+    open && node.output
+      ? React.createElement(
+          "div",
+          {
+            style: {
+              background: tc.surface2,
+              borderRadius: RADIUS.md,
+              padding: SPACE.md,
+              marginTop: SPACE.xs,
+              minWidth: 220,
+              maxWidth: "100%",
+            },
+          },
+          React.createElement(
+            "div",
+            {
+              style: {
+                fontSize: FONT.body,
+                color: tc.text,
+                whiteSpace: "pre-wrap",
+                minWidth: 0,
+              },
+            },
+            node.output.summary,
+          ),
+          React.createElement(
+            "div",
+            {
+              style: {
+                marginTop: SPACE.xs,
+                fontSize: FONT.micro,
+                color: tc.text3,
+                fontVariantNumeric: "tabular-nums",
+              },
+            },
+            node.output.ts ? `${dateLabel(node.output.ts)} ${timeLabel(node.output.ts)} · ` : "",
+            node.output.source,
+          ),
+        )
+      : null,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 需要你介入 — attention inbox
+// ---------------------------------------------------------------------------
+
+const SEV_MARK = { critical: "⚠", warning: "⚠", info: "ℹ" };
+
+function AttentionItem({ item }) {
+  const tint = statusTint(item.severity === "warning" ? "warn" : item.severity);
+  const mark = SEV_MARK[item.severity] ?? "ℹ";
+  return React.createElement(
+    "div",
+    {
+      style: {
+        display: "flex",
+        alignItems: "flex-start",
+        gap: SPACE.sm,
+        background: tc.surface2,
+        borderLeft: `3px solid ${tint.fg}`,
+        borderRadius: RADIUS.md,
+        padding: "10px 12px",
+      },
+    },
+    React.createElement(
+      "span",
+      {
+        style: {
+          width: 22,
+          height: 22,
+          borderRadius: RADIUS.sm,
+          background: tint.bg,
+          border: `1px solid ${tint.border}`,
+          color: tint.fg,
+          fontSize: 11,
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flex: "none",
+        },
+      },
+      mark,
+    ),
+    React.createElement(
+      "div",
+      { style: { minWidth: 0 } },
+      React.createElement(
+        "div",
+        { style: { fontSize: FONT.body, fontWeight: 500, color: tc.text } },
+        item.title,
+      ),
+      item.action
+        ? React.createElement(
+            "div",
+            { style: { fontSize: 12, color: tc.text3, marginTop: 2 } },
+            `↳ ${item.action}`,
+          )
+        : null,
+      item.evidence
+        ? React.createElement(
+            "div",
+            { style: { fontSize: FONT.micro, color: tc.text3, marginTop: SPACE.xs } },
+            item.evidence,
+          )
+        : null,
+    ),
+  );
+}
+
+/**
+ * Explicit all-clear card: an empty inbox must visibly say "nothing needs
+ * you" (PRD R4②). The host's all-clear title embeds the idle minutes; the
+ * parentheses suffix is split out so it renders as the muted meta line.
+ */
+function AllClearCard({ item, phase }) {
+  const ok = statusTint("ok");
+  const idle = phase?.minutesIdle ?? null;
+  const main = String(item?.title ?? "无需介入，AI 正在推进")
+    .replace(/^✓\s*/, "")
+    .replace(/（最近活动[^）]*）\s*$/, "");
+  return React.createElement(
+    "div",
+    {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: SPACE.md,
+        background: ok.bg,
+        border: `1px solid ${ok.border}`,
+        borderRadius: RADIUS.md,
+        padding: "10px 12px",
+      },
+    },
+    React.createElement(
+      "span",
+      {
+        style: {
+          width: 22,
+          height: 22,
+          borderRadius: "50%",
+          background: ok.fg,
+          color: tc.surface,
+          fontSize: 11,
+          fontWeight: 600,
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flex: "none",
+        },
+      },
+      "✓",
+    ),
+    React.createElement(
+      "div",
+      { style: { minWidth: 0 } },
+      React.createElement(
+        "div",
+        { style: { fontSize: FONT.body, fontWeight: 500, color: tc.text } },
+        main,
+      ),
+      idle != null
+        ? React.createElement(
+            "div",
+            { style: { fontSize: FONT.micro, color: tc.text3, marginTop: 2 } },
+            `最近活动 ${idle} 分钟前`,
+          )
+        : null,
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 最近动态 — vertical-rail timeline with per-day grouping
+// ---------------------------------------------------------------------------
+
+/**
+ * Rail dot per row class. Rows are classified by the host's stable icon
+ * glyphs (buildActivity): ✓ gate pass, ⚠ gate fail/warn (the host reuses
+ * ⚠ for warn — the browser cannot distinguish, so both read as critical),
+ * ⊘ gate skipped, ➜ phase transition, 🧾 review verdict, 📄 artifact
+ * (hollow dot). The emoji glyphs themselves are dropped from the text —
+ * the colored rail dot replaces them.
+ */
+function railDotStyle(icon) {
+  if (icon === "✓") return { background: statusTint("ok").fg };
+  if (icon === "⚠") return { background: statusTint("critical").fg };
+  if (icon === "➜") return { background: tc.accent };
+  if (icon === "🧾") return { background: statusTint("info").fg };
+  return { border: `1px solid ${tc.hairline}`, background: "transparent" };
+}
+
+function Timeline({ rows }) {
+  if (!rows.length) {
+    return React.createElement(
+      "div",
+      { style: { fontSize: FONT.body, color: tc.text3 } },
+      "暂无记录。",
+    );
+  }
+  // Newest-first render list; a divider is inserted wherever the LOCAL
+  // date changes between consecutive rows. Date-less (unparseable ts)
+  // rows render with the legacy raw time fallback and never trigger a
+  // divider.
+  const items = [];
+  let knownDate = null;
+  rows.forEach((row, i) => {
+    const d = dateLabel(row.ts);
+    if (d && knownDate && d !== knownDate) {
+      items.push({ type: "divider", label: d, key: `d-${i}` });
+    }
+    if (d) knownDate = d;
+    items.push({ type: "row", row, key: `r-${i}` });
+  });
+  return React.createElement(
+    "div",
+    null,
+    items.map((item, idx) => {
+      if (item.type === "divider") {
+        return React.createElement(
+          "div",
+          {
+            key: item.key,
+            style: {
+              display: "flex",
+              alignItems: "center",
+              gap: SPACE.sm,
+              margin: `${SPACE.sm}px 0`,
+            },
+          },
+          React.createElement(
+            "span",
+            {
+              style: {
+                fontSize: FONT.micro,
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+                color: tc.text3,
+                flex: "none",
+              },
+            },
+            item.label,
+          ),
+          React.createElement("span", {
+            style: { flex: 1, height: 1, background: tc.hairline },
+          }),
+        );
+      }
+      const prev = items[idx - 1];
+      const next = items[idx + 1];
+      const first = !prev || prev.type === "divider";
+      const last = !next || next.type === "divider";
+      return React.createElement(
+        "div",
+        {
+          key: item.key,
+          style: {
+            display: "grid",
+            gridTemplateColumns: "52px 18px 1fr",
+            columnGap: SPACE.xs,
+            alignItems: "start",
+          },
+        },
+        React.createElement(
+          "div",
+          {
+            style: {
+              fontSize: FONT.micro,
+              color: tc.text3,
+              fontVariantNumeric: "tabular-nums",
+              textAlign: "right",
+              paddingTop: 3,
+            },
+          },
+          timeLabel(item.row.ts),
+        ),
+        React.createElement(
+          "div",
+          { style: { position: "relative", minHeight: 19 } },
+          React.createElement("span", {
+            style: {
+              position: "absolute",
+              left: "calc(50% - 1px)",
+              width: 2,
+              top: first ? 10 : 0,
+              bottom: last ? 10 : 0,
+              background: tc.hairline,
+            },
+          }),
+          React.createElement("span", {
+            style: {
+              position: "relative",
+              display: "block",
+              width: 7,
+              height: 7,
+              borderRadius: "50%",
+              margin: "6px auto 0",
+              boxSizing: "border-box",
+              ...railDotStyle(item.row.icon),
+            },
+          }),
+        ),
+        React.createElement(
+          "div",
+          {
+            style: {
+              fontSize: FONT.body,
+              color: tc.text,
+              lineHeight: 1.55,
+              minWidth: 0,
+              paddingTop: 1,
+            },
+          },
+          item.row.text,
+        ),
+      );
+    }),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 门禁与基线 — collapsed details (gate table + baseline tiles)
+// ---------------------------------------------------------------------------
+
+const GATE_GLYPH = {
+  pass: { glyph: "✓", kind: "ok" },
+  fail: { glyph: "✗", kind: "critical" },
+  warn: { glyph: "⚠", kind: "warn" },
+  skipped: { glyph: "⊘", kind: "neutral" },
+};
+
+const GATE_COLS = "20px minmax(72px, 120px) 1fr 56px 76px 48px";
+const MONO_STACK = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+
+function GateTable({ events }) {
+  if (!events.length) {
+    return React.createElement(
+      "div",
+      { style: { fontSize: FONT.body, color: tc.text3 } },
+      "暂无门禁事件。",
+    );
+  }
+  const header = ["", "gate", "命令", "耗时", "新增失败", "HARD"];
+  return React.createElement(
+    "div",
+    null,
+    React.createElement(
+      "div",
+      {
+        style: {
+          display: "grid",
+          gridTemplateColumns: GATE_COLS,
+          columnGap: SPACE.sm,
+          padding: `0 ${SPACE.sm}px ${SPACE.xs}px`,
+          borderBottom: `1px solid ${tc.hairline}`,
+        },
+      },
+      header.map((h, i) =>
+        React.createElement(
+          "div",
+          {
+            key: i,
+            style: {
+              fontSize: FONT.micro,
+              fontWeight: 600,
+              letterSpacing: "0.05em",
+              textTransform: "uppercase",
+              color: tc.text3,
+              textAlign: i === 3 || i === 4 ? "right" : "left",
+            },
+          },
+          h,
+        ),
+      ),
+    ),
+    events.map((ev, i) => {
+      const g = GATE_GLYPH[ev.status] ?? { glyph: "·", kind: "neutral" };
+      const tint = statusTint(g.kind);
+      const crit = statusTint("critical");
+      const failures = Number(ev.new_failures ?? 0);
+      return React.createElement(
+        "div",
+        {
+          key: i,
+          className: "tc-row-hover",
+          style: {
+            display: "grid",
+            gridTemplateColumns: GATE_COLS,
+            columnGap: SPACE.sm,
+            alignItems: "center",
+            padding: `6px ${SPACE.sm}px`,
+            borderRadius: RADIUS.sm,
+          },
+        },
+        React.createElement(
+          "span",
+          {
+            style: {
+              fontSize: 11,
+              fontWeight: 600,
+              color: tint.fg,
+              textAlign: "center",
+            },
+          },
+          g.glyph,
+        ),
+        React.createElement(
+          "div",
+          {
+            style: {
+              fontSize: FONT.body,
+              color: tc.text,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            },
+          },
+          ev.gate || "—",
+        ),
+        React.createElement(
+          "div",
+          {
+            title: ev.command || undefined,
+            style: {
+              fontFamily: MONO_STACK,
+              fontSize: 11.5,
+              color: tc.text2,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              minWidth: 0,
+            },
+          },
+          ev.command || "—",
+        ),
+        React.createElement(
+          "div",
+          {
+            style: {
+              fontSize: 11,
+              color: tc.text3,
+              fontVariantNumeric: "tabular-nums",
+              textAlign: "right",
+            },
+          },
+          ev.duration_ms ? `${Math.round(ev.duration_ms / 100) / 10}s` : "—",
+        ),
+        React.createElement(
+          "div",
+          { style: { justifySelf: "end" } },
+          failures > 0
+            ? React.createElement(
+                "span",
+                {
+                  style: {
+                    fontSize: FONT.micro,
+                    fontWeight: 600,
+                    borderRadius: RADIUS.pill,
+                    padding: "0 6px",
+                    color: crit.fg,
+                    background: crit.bg,
+                    border: `1px solid ${crit.border}`,
+                    fontVariantNumeric: "tabular-nums",
+                  },
+                },
+                `+${failures}`,
+              )
+            : React.createElement(
+                "span",
+                { style: { fontSize: 11, color: tc.text3 } },
+                "—",
+              ),
+        ),
+        React.createElement(
+          "div",
+          { style: { justifySelf: "end" } },
+          ev.hard
+            ? React.createElement(
+                "span",
+                {
+                  style: {
+                    fontSize: FONT.micro,
+                    color: tc.text3,
+                    border: `1px solid ${tc.hairline}`,
+                    borderRadius: RADIUS.pill,
+                    padding: "0 5px",
+                  },
+                },
+                "HARD",
+              )
+            : null,
+        ),
+      );
+    }),
+  );
+}
+
+/** Four baseline stat tiles inside a surface2 inset (null → 「—」, unknown). */
+function BaselineTiles({ baseline }) {
+  if (!baseline) return null;
+  const crit = statusTint("critical");
+  const tiles = [
+    ["通过", baseline.passed, false],
+    ["已知失败", baseline.existingFailed, false],
+    ["已修复", baseline.fixed, false],
+    ["新增失败", baseline.newFailed, true],
+  ];
+  return React.createElement(
+    "div",
+    {
+      style: {
+        background: tc.surface2,
+        borderRadius: RADIUS.md,
+        padding: SPACE.md,
+        marginTop: SPACE.md,
+      },
+    },
+    React.createElement(
+      "div",
+      {
+        style: {
+          display: "grid",
+          gridTemplateColumns: "repeat(4, 1fr)",
+          gap: SPACE.sm,
+        },
+      },
+      tiles.map(([label, value, alert]) =>
+        React.createElement(
+          "div",
+          {
+            key: label,
+            style: {
+              background: tc.surface,
+              border: `1px solid ${alert && value > 0 ? crit.border : tc.hairline}`,
+              borderRadius: RADIUS.sm,
+              padding: `${SPACE.sm}px ${SPACE.xs}px`,
+              textAlign: "center",
+            },
+          },
+          React.createElement(
+            "div",
+            { style: { fontSize: FONT.micro, color: tc.text3 } },
+            label,
+          ),
+          React.createElement(
+            "div",
+            {
+              style: {
+                fontSize: 16,
+                fontWeight: 600,
+                fontVariantNumeric: "tabular-nums",
+                color: value == null ? tc.text3 : tc.text,
+                marginTop: 2,
+              },
+            },
+            value == null ? "—" : String(value),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/**
+ * Collapsed-by-default details card: raw gate table + baseline tiles +
+ * summary line. The card title doubles as the ghost toggle row (chevron +
+ * label, tc-row-hover); content mounts only while open.
+ */
+function GateDetails({ events, gates, baseline }) {
+  const [open, setOpen] = React.useState(false);
+  return React.createElement(
+    Card,
+    {
+      title: React.createElement(
+        "button",
+        {
+          type: "button",
+          className: "tc-row-hover",
+          onClick: () => setOpen((v) => !v),
+          style: {
+            display: "inline-flex",
+            alignItems: "center",
+            gap: SPACE.xs,
+            background: "transparent",
+            border: "none",
+            borderRadius: RADIUS.sm,
+            padding: "4px 8px",
+            marginLeft: -SPACE.sm, // optically align with the card padding box
+            color: tc.text2,
+            font: "inherit",
+            fontSize: FONT.body,
+            fontWeight: 600,
+            cursor: "pointer",
+          },
+        },
+        React.createElement(
+          "span",
+          { style: { fontSize: 10, flex: "none", color: tc.text3 } },
+          open ? "▾" : "▸",
+        ),
+        "门禁与基线",
+      ),
+      meta: `门禁 ${gates.total ?? 0} 次`,
+    },
+    open
+      ? React.createElement(
+          React.Fragment,
+          null,
+          React.createElement(GateTable, { events }),
+          React.createElement(
+            "div",
+            { style: { fontSize: FONT.micro, color: tc.text3, marginTop: SPACE.sm } },
+            `门禁汇总：${gates.total ?? 0} 次 · ✓${gates.pass ?? 0} ✗${gates.fail ?? 0} ⚠${gates.warn ?? 0} ⊘${gates.skipped ?? 0}` +
+              (gates.hardFailures ? ` · HARD 失败 ${gates.hardFailures}` : ""),
+          ),
+          React.createElement(BaselineTiles, { baseline }),
+        )
+      : null,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Panel
+// ---------------------------------------------------------------------------
+
+export function WorkflowPanel(props) {
+  const { sessionId, cwd } = useSessionFacts(props);
+  usePolling({ cwd, sessionId });
+  const snap = useStore();
+  const data = cwd ? snap.data : null;
+
+  // Enhancement stylesheet (hover/focus/pulse/scrollbar) — idempotent and
+  // CSP-safe; inline styles carry the core look either way.
+  React.useEffect(() => {
+    ensureStyles();
+  }, []);
+
+  if (!cwd) {
+    return React.createElement(EmptyState, null, "当前会话没有可识别的工作区。");
+  }
+  if (!data) {
+    return React.createElement(EmptyState, null, "加载中…");
+  }
+  if (data.trellis === false) {
+    return React.createElement(
+      EmptyState,
+      null,
+      "此工作区不是 Trellis 项目。运行 /trellis-init 初始化后这里会显示工作流状态。",
+    );
+  }
+  // no bound task → grey guidance state (never a green all-clear)
+  if (data.task === null) {
+    const hint =
+      (data.attention ?? []).find((a) => a.kind === "no-task")?.title ??
+      "无活动任务 —— 描述你的开发任务即可开始";
+    const info = statusTint("info");
+    return React.createElement(
+      "div",
+      { style: { maxWidth: 860, margin: "0 auto", padding: `${SPACE.xl}px 8px` } },
+      React.createElement(
+        "div",
+        {
+          style: {
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: SPACE.md,
+            background: tc.surface,
+            border: `1px solid ${tc.hairline}`,
+            borderRadius: RADIUS.lg,
+            padding: `${SPACE.xl}px ${SPACE.lg}px`,
+            textAlign: "center",
+          },
+        },
+        React.createElement(
+          "span",
+          {
+            style: {
+              width: 40,
+              height: 40,
+              borderRadius: "50%",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 16,
+              color: info.fg,
+              background: info.bg,
+              border: `1px solid ${info.border}`,
+              flex: "none",
+            },
+          },
+          "◇",
+        ),
+        React.createElement(
+          "div",
+          { style: { fontSize: FONT.body, color: tc.text2 } },
+          hint,
+        ),
+        React.createElement(TaskPicker, {
+          sessionId,
+          tasks: data.tasks ?? [],
+          currentTaskId: null,
+        }),
+      ),
+    );
+  }
+
+  const attention = data.attention ?? [];
+  const hasRealItems = attention.some((a) => a.severity !== "ok");
+  const chain = data.chain ?? [];
+  const gates = data.gates ?? {};
+
+  const taskStatus = TASK_STATUS[data.task.status];
+  const st = statusTint(taskStatus?.kind ?? "neutral");
+  const warnTint = statusTint("warn");
+  const phase = data.phase ?? null;
+  // R11 段位卡片 payload. A stale host (pre-phases shape) leaves this
+  // undefined/null — the panel then falls back to the phase-driven stepper and
+  // hides cards rather than crashing on the old contract. An empty array is the
+  // no-task/edge shape: render the new stepper tree with no cards, NOT the old
+  // track (falsy-vs-empty distinction).
+  const phases = Array.isArray(data.phases) ? data.phases : null;
+
+  return React.createElement(
+    "div",
+    {
+      className: "tc-scroll",
+      style: {
+        maxWidth: 860,
+        margin: "0 auto",
+        padding: `${SPACE.xl}px 8px`,
+        overflowY: "auto",
+        height: "100%",
+      },
+    },
+    // Header hero: eyebrow + status dot + title-style picker + status pill
+    React.createElement(
+      "div",
+      {
+        style: {
+          display: "flex",
+          alignItems: "center",
+          flexWrap: "nowrap",
+          gap: SPACE.md,
+          borderBottom: `1px solid ${tc.hairline}`,
+          paddingBottom: SPACE.lg,
+          marginBottom: SPACE.lg,
+        },
+      },
+      React.createElement(
+        "div",
+        { style: { minWidth: 0 } },
+        React.createElement(
+          "div",
+          {
+            style: {
+              fontSize: FONT.micro,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: tc.text3,
+            },
+          },
+          "TRELLIS WORKFLOW",
+        ),
+        React.createElement(
+          "div",
+          {
+            style: {
+              display: "flex",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: SPACE.sm,
+              marginTop: SPACE.xs,
+            },
+          },
+          React.createElement("span", {
+            title: data.task.status ?? undefined,
+            style: {
+              width: 8,
+              height: 8,
+              borderRadius: "50%",
+              background: st.fg,
+              flex: "none",
+            },
+          }),
+          React.createElement(TaskPicker, {
+            sessionId,
+            tasks: data.tasks ?? [],
+            currentTaskId: data.task.id,
+          }),
+          taskStatus
+            ? React.createElement(
+                "span",
+                {
+                  style: {
+                    fontSize: FONT.micro,
+                    borderRadius: RADIUS.pill,
+                    padding: "1px 8px",
+                    color: st.fg,
+                    background: st.bg,
+                    border: `1px solid ${st.border}`,
+                    flex: "none",
+                    whiteSpace: "nowrap",
+                  },
+                },
+                taskStatus.label,
+              )
+            : null,
+          data.task.source === "manual"
+            ? React.createElement(
+                "span",
+                {
+                  style: {
+                    fontSize: FONT.micro,
+                    borderRadius: RADIUS.pill,
+                    padding: "1px 8px",
+                    color: tc.text3,
+                    border: `1px solid ${tc.hairline}`,
+                    flex: "none",
+                    whiteSpace: "nowrap",
+                  },
+                },
+                "手动",
+              )
+            : null,
+        ),
+      ),
+      React.createElement(RefreshControl, { snap }),
+    ),
+    // 进度
+    React.createElement(
+      Card,
+      {
+        title: "进度",
+        // Meta compound `${label}·${subLabel}` (e.g. 执行·质量检查); the
+        // done sub-state collapses to 已完成 (AC15). Stale-payload fallback:
+        // no subLabel → bare label.
+        meta: phase
+          ? React.createElement(
+              "span",
+              null,
+              `${
+                phase.subState === "done"
+                  ? "已完成"
+                  : phase.subLabel
+                    ? `${phase.label}·${phase.subLabel}`
+                    : phase.label
+              } · 最近活动 ${phase.minutesIdle ?? "?"} 分钟前`,
+              phase.stalled
+                ? React.createElement(
+                    "span",
+                    { style: { color: warnTint.fg } },
+                    " · 疑似卡住",
+                  )
+                : null,
+            )
+          : null,
+      },
+      // 段位卡片形态：stepper 列位与下方卡片一一对齐 + 每段一张卡（全段
+      // 进度常显）；旧 payload（无 phases）退回 phase 驱动的 stepper。
+      // phases:[]（no-task 边界）走新分支但不渲染空 stepper/cards。
+      phases
+        ? React.createElement(
+            React.Fragment,
+            null,
+            phases.length > 0 ? React.createElement(PhaseStepper, { phases }) : null,
+            phases.length > 0
+              ? React.createElement(PhaseCards, {
+                  phases,
+                  cwd,
+                  // dirName (NOT task.id): the artifact file path needs the
+                  // REAL directory name — meta.id often differs. Stale
+                  // payloads without dirName fall back to the id.
+                  taskDir: data.task.dirName ?? data.task.id,
+                  taskId: data.task.id,
+                  // workspaces service (R12 直开二次升级): captured once in
+                  // apply(ctx) via ctx.get("workspaces"), threaded down for
+                  // openPath; null → artifact badges degrade to /api/artifact.
+                  workspaces: props.workspaces ?? null,
+                })
+              : null,
+          )
+        : React.createElement(ProgressTrack, { phase }),
+      chain.length > 0
+        ? React.createElement(
+            "div",
+            {
+              style: {
+                display: "flex",
+                flexWrap: "wrap",
+                gap: SPACE.sm,
+                alignItems: "flex-start",
+                marginTop: SPACE.md,
+              },
+            },
+            chain.map((node) => React.createElement(ChainChip, { key: node.nodeId, node })),
+          )
+        : null,
+    ),
+    // 需要你介入
+    React.createElement(
+      Card,
+      { title: "需要你介入" },
+      React.createElement(
+        "div",
+        { style: { display: "flex", flexDirection: "column", gap: SPACE.sm } },
+        hasRealItems
+          ? attention
+              .filter((a) => a.severity !== "ok")
+              .map((a, i) => React.createElement(AttentionItem, { key: i, item: a }))
+          : React.createElement(AllClearCard, {
+              item: attention.find((a) => a.severity === "ok") ?? null,
+              phase,
+            }),
+      ),
+    ),
+    // 最近动态
+    React.createElement(
+      Card,
+      { title: "最近动态" },
+      React.createElement(Timeline, { rows: data.activity ?? [] }),
+    ),
+    // 门禁与基线（默认折叠）
+    React.createElement(GateDetails, {
+      events: data.recentEvents ?? [],
+      gates,
+      baseline: data.baseline ?? null,
+    }),
+  );
+}

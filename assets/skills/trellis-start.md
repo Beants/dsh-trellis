@@ -62,3 +62,15 @@ From Step 1 you know the current task and status. Check the task directory:
 | Learned something worth capturing | `trellis-update-spec` |
 
 Full rules + anti-rationalization table in `.trellis/workflow.md`.
+
+## Session ↔ Task Binding (DSH)
+
+When starting or switching a task, prefix task.py with the session id so the
+per-session pointer lands in `.trellis/.runtime/sessions/`:
+
+```bash
+TRELLIS_CONTEXT_ID="$DSH_SESSION_ID" python3 .trellis/scripts/task.py start <task>
+```
+
+`$DSH_SESSION_ID` is injected into every managed bash call. This binds the
+task to THIS window only — other windows keep their own binding.

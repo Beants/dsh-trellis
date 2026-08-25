@@ -59,3 +59,12 @@ Follow the loaded instructions. After each `[required]` step completes, move to 
 ## Reference
 
 Full workflow and detailed phase steps live in `.trellis/workflow.md`. This command is only an entry point — the canonical guidance is there.
+
+## Session ↔ Task Binding (DSH)
+
+Always run task.py with the session binding prefix so writes land on this
+window's pointer file:
+
+```bash
+TRELLIS_CONTEXT_ID="$DSH_SESSION_ID" python3 .trellis/scripts/task.py <subcommand>
+```

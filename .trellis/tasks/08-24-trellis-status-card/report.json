@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "taskNo": "08-24-trellis-status-card",
+  "projectUrl": "https://github.com/Beants/dsh-trellis",
+  "reporter": "name=Xu\ninitialized_at=2026-08-14T11:04:06.370248",
+  "taskDescription": "Trellis status pill and floating card in DSH web",
+  "taskStartTime": null,
+  "taskEndTime": null,
+  "testStats": {},
+  "fixEvents": [],
+  "extra": {},
+  "lifecycle": {
+    "humanGates": {
+      "total": 1,
+      "byAnchor": {
+        "prd-confirm": 1
+      }
+    },
+    "reviewVerdicts": [
+      {
+        "verdict": null,
+        "ts": "2026-08-25T03:12:11Z"
+      }
+    ],
+    "phases": [
+      {
+        "status": "check",
+        "enteredAt": "2026-08-24T15:15:17Z"
+      }
+    ]
+  }
+}

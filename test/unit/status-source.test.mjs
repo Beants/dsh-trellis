@@ -1,0 +1,299 @@
+/**
+ * Unit tests for lib/status-source.js — pure functions, no IO beyond
+ * in-memory strings. Maps to task test-plan-unit.md UT-001…UT-026.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  parseGateResultJsonl,
+  summarizeGates,
+  consecutiveFailures,
+  readTaskMeta,
+  summarizeBaselineDiff,
+  parseLifecycleEvents,
+  globMatches,
+  loadGatesNodes,
+  evaluateChain,
+  buildActivity,
+} from "../../lib/status-source.js";
+
+const gate = (over = {}) => ({
+  schema: 1,
+  ts: "2026-08-24T10:00:00Z",
+  phase: "check",
+  gate: "unit",
+  command: "node --test",
+  status: "pass",
+  duration_ms: 1000,
+  hard: false,
+  summary: "",
+  evidence: [],
+  new_failures: 0,
+  ...over,
+});
+
+// --- S1 gate-result parsing ------------------------------------------------
+
+test("UT-001 坏行容忍", () => {
+  const raw = [
+    JSON.stringify(gate()),
+    "not json",
+    JSON.stringify({ schema: "x" }),
+    JSON.stringify(gate({ ts: "2026-08-24T11:00:00Z" })),
+  ].join("\n");
+  const events = parseGateResultJsonl(raw);
+  assert.equal(events.length, 2);
+});
+
+test("UT-002 字段规范化", () => {
+  const [ev] = parseGateResultJsonl(JSON.stringify({ schema: 1, status: "pass" }));
+  assert.equal(ev.phase, "check");
+  assert.equal(ev.hard, false);
+  assert.equal(ev.new_failures, 0);
+});
+
+test("UT-003 汇总计数", () => {
+  const events = parseGateResultJsonl(
+    [
+      JSON.stringify(gate()),
+      JSON.stringify(gate({ ts: "t2", status: "fail", hard: true })),
+      JSON.stringify(gate({ ts: "t3" })),
+      JSON.stringify(gate({ ts: "t4" })),
+      JSON.stringify(gate({ ts: "t5", status: "warn" })),
+    ].join("\n"),
+  );
+  const s = summarizeGates(events);
+  assert.equal(s.pass, 3);
+  assert.equal(s.fail, 1);
+  assert.equal(s.warn, 1);
+  assert.equal(s.hardFailures, 1);
+  assert.equal(s.latestAt, "t5");
+});
+
+test("UT-004 尾部截取新到旧", () => {
+  const events = Array.from({ length: 12 }, (_, i) =>
+    gate({ ts: `2026-08-24T10:${String(i).padStart(2, "0")}:00Z` }),
+  );
+  const s20 = summarizeGates(events, { recentLimit: 20 });
+  assert.equal(s20.recentEvents.length, 12);
+  const s5 = summarizeGates(events, { recentLimit: 5 });
+  assert.equal(s5.recentEvents.length, 5);
+  // newest first: last event has the largest index/timestamp
+  assert.ok(s5.recentEvents[0].ts > s5.recentEvents[4].ts);
+});
+
+// --- S2 rollbacks -----------------------------------------------------------
+
+test("UT-005 正常读取 rollbacks", () => {
+  const meta = readTaskMeta(
+    JSON.stringify({ meta: { rollbacks: { phase: "implement", count: 2 } } }),
+  );
+  assert.deepEqual(meta.rollbacks, { phase: "implement", count: 2 });
+});
+
+test("UT-006 无 rollbacks 字段返回 null", () => {
+  assert.equal(readTaskMeta(JSON.stringify({})).rollbacks, null);
+});
+
+test("UT-030 prd_confirmed 三形态：true / ISO 时间戳 / 缺失", () => {
+  // gate_prd_confirm.py --confirm 写入的是 ISO 时间戳字符串，不是布尔——
+  // 严格 `=== true` 会在脚本化确认后把卡片打回「PRD 待确认」（实测事故）。
+  const confirmedAt = readTaskMeta(
+    JSON.stringify({ meta: { prd_confirmed: "2026-08-25T03:17:09+00:00" } }),
+  );
+  assert.equal(confirmedAt.prdConfirmed, true);
+  assert.equal(readTaskMeta(JSON.stringify({ meta: { prd_confirmed: true } })).prdConfirmed, true);
+  assert.equal(readTaskMeta(JSON.stringify({ meta: {} })).prdConfirmed, false);
+  assert.equal(
+    readTaskMeta(JSON.stringify({ meta: { prd_confirmed: false } })).prdConfirmed,
+    false,
+  );
+});
+
+// --- S3 baseline -------------------------------------------------------------
+
+test("UT-007 四计数（数组与数字两种形态）", () => {
+  const fromArrays = summarizeBaselineDiff(
+    JSON.stringify({ passed: 41, known_failures: ["a", "b", "c"], resolved: ["d"], new_failures: ["e", "f"] }),
+  );
+  assert.deepEqual(
+    { ...fromArrays, newFailedCommands: undefined },
+    { passed: 41, existingFailed: 3, fixed: 1, newFailed: 2, newFailedCommands: undefined },
+  );
+  const fromNumbers = summarizeBaselineDiff(
+    JSON.stringify({ passed: 1, known_failures: 3, resolved: 1, new_failures: 2 }),
+  );
+  assert.equal(fromNumbers.newFailed, 2);
+  // baseline.py 产出的 diff.json 不携带 passed —— 缺失 = unknown（null），
+  // 绝不伪造 0（协议：缺失 = unknown，绝不伪造 0）。
+  const noPassed = summarizeBaselineDiff(
+    JSON.stringify({ known_failures: [], resolved_failures: [], new_failures: [] }),
+  );
+  assert.equal(noPassed.passed, null);
+  assert.equal(noPassed.newFailed, 0);
+});
+
+test("UT-008 缺文件 → null", () => {
+  assert.equal(summarizeBaselineDiff(null), null);
+  assert.equal(summarizeBaselineDiff("not json"), null);
+});
+
+test("UT-027 canonical resolved_failures 字段（协议 schema）", () => {
+  const s = summarizeBaselineDiff(
+    JSON.stringify({ passed: 5, known_failures: ["a"], resolved_failures: ["b", "c"], new_failures: [] }),
+  );
+  assert.equal(s.fixed, 2);
+});
+
+// --- S5 glob ------------------------------------------------------------------
+
+test("globMatches：** 跨目录、* 不跨", () => {
+  assert.equal(globMatches("services/circle/**", "services/circle/a/b.ts"), true);
+  assert.equal(globMatches("services/*/*.ts", "services/circle/a.ts"), true);
+  assert.equal(globMatches("services/*/*.ts", "services/circle/deep/a.ts"), false);
+});
+
+// --- S6 chain evaluation -------------------------------------------------------
+
+test("UT-014+UT-015 whenGrade 与 whenPaths 路由", () => {
+  const nodes = [
+    { id: "api", label: "API 测试", kind: "gate-command", commandId: "api", whenGrade: ["complex", "high"] },
+    { id: "circle-review", label: "Circle 审核", kind: "external", whenPaths: ["services/circle/**"] },
+  ];
+  const base = { taskDir: "/nonexistent", gateEvents: [], lifecycleEvents: [] };
+  const hit = evaluateChain({ cwd: "/x", grade: "complex", diffFiles: ["src/a.ts"], nodes, ...base });
+  assert.equal(hit.find((n) => n.nodeId === "api").required, true);
+  const miss = evaluateChain({ cwd: "/x", grade: "light", diffFiles: ["src/a.ts"], nodes, ...base });
+  assert.equal(miss.find((n) => n.nodeId === "api").required, false);
+  const circleHit = evaluateChain({
+    cwd: "/x",
+    grade: "light",
+    diffFiles: ["services/circle/x.ts"],
+    nodes,
+    ...base,
+  });
+  const circle = circleHit.find((n) => n.nodeId === "circle-review");
+  assert.equal(circle.required, true);
+  assert.equal(circle.status, "pending-required");
+  assert.equal(circle.trigger, "services/circle/**");
+});
+
+test("UT-016 gates.json 缺失推导最小集：evidence-plan 命令均为 required", () => {
+  const nodes = loadGatesNodes("/nonexistent", "complex", ["unit", "api"]);
+  assert.equal(nodes[0].require, "always"); // code-review
+  assert.equal(nodes.find((n) => n.id === "unit").require, "always");
+  assert.equal(nodes.find((n) => n.id === "api").require, "always");
+  // whenGrade hack removed — every evidence-plan command is required for
+  // THIS task regardless of grade (plan was grade-scaled at generation time)
+  assert.equal(nodes.find((n) => n.id === "unit").whenGrade, undefined);
+  assert.equal(nodes.find((n) => n.id === "api").whenGrade, undefined);
+  // R9 friendly labels on the derived path (gates.json labels untouched)
+  assert.equal(nodes.find((n) => n.id === "unit").label, "单元测试");
+  assert.equal(nodes.find((n) => n.id === "api").label, "API 测试");
+});
+
+test("UT-046 推导节点友好 label：已知 id 中文、未知 id 原样保留", () => {
+  const nodes = loadGatesNodes(
+    "/nonexistent",
+    "light",
+    ["unit", "api", "e2e", "lint", "typecheck", "mystery-gate"],
+  );
+  const labelOf = (id) => nodes.find((n) => n.id === id).label;
+  assert.equal(labelOf("unit"), "单元测试");
+  assert.equal(labelOf("api"), "API 测试");
+  assert.equal(labelOf("e2e"), "E2E 测试");
+  assert.equal(labelOf("lint"), "Lint");
+  assert.equal(labelOf("typecheck"), "类型检查");
+  assert.equal(labelOf("mystery-gate"), "mystery-gate"); // unknown → keep id
+  assert.equal(nodes[0].label, "代码评审"); // review anchor unchanged
+});
+
+test("UT-041 evidence-plan 命令在所有分级均为 required", () => {
+  for (const grade of ["light", "complex", "high"]) {
+    const nodes = loadGatesNodes("/nonexistent", grade, ["unit", "api"]);
+    for (const n of nodes) {
+      assert.equal(n.require, "always", `${n.id} should be always at grade ${grade}`);
+    }
+  }
+});
+
+test("UT-017 gate-command 状态映射", () => {
+  const events = parseGateResultJsonl(
+    JSON.stringify(gate({ gate: "unit", command: "pnpm test", duration_ms: 8200 })),
+  );
+  const chain = evaluateChain({
+    cwd: "/nonexistent",
+    taskDir: "/nonexistent",
+    grade: "complex",
+    diffFiles: [],
+    gateEvents: events,
+    lifecycleEvents: [],
+  });
+  const unit = chain.find((n) => n.nodeId === "unit");
+  assert.equal(unit.status, "pass");
+  assert.match(unit.output.summary, /pnpm test/);
+});
+
+test("UT-018 review/external verdict 映射", () => {
+  const lifecycle = parseLifecycleEvents(
+    JSON.stringify({
+      kind: "external-verdict",
+      ts: "2026-08-24T12:00:00Z",
+      summary: "Circle 通过",
+      data: { node: "circle-review", verdict: "approved" },
+    }),
+  );
+  const chain = evaluateChain({
+    cwd: "/nonexistent",
+    taskDir: "/nonexistent",
+    grade: "light",
+    diffFiles: [],
+    gateEvents: [],
+    lifecycleEvents: lifecycle,
+    nodes: [{ id: "circle-review", label: "Circle 审核", kind: "external", require: "always" }],
+  });
+  const circle = chain[0];
+  assert.equal(circle.status, "pass");
+  assert.match(circle.output.summary, /Circle 通过/);
+});
+
+test("UT-028 verdict 协议枚举大小写与 not_applicable", () => {
+  const node = { id: "code-review", label: "代码评审", kind: "review", require: "always" };
+  const run = (verdict, kind = "review-verdict") =>
+    evaluateChain({
+      cwd: "/nonexistent",
+      taskDir: "/nonexistent",
+      grade: "light",
+      diffFiles: [],
+      gateEvents: [],
+      lifecycleEvents: parseLifecycleEvents(
+        JSON.stringify({ kind, ts: "t", data: { verdict } }),
+      ),
+      nodes: [node],
+    })[0].status;
+  // protocol enum is APPROVED|CONDITIONAL|REJECTED (uppercase)
+  assert.equal(run("APPROVED"), "pass");
+  assert.equal(run("CONDITIONAL"), "warn");
+  assert.equal(run("REJECTED"), "fail");
+  // explicit not applicable renders ⊘, never ✗
+  assert.equal(run("not_applicable"), "skipped");
+});
+
+test("UT-029 活动流合并三类事件（gate/lifecycle/产物落盘）新→旧", () => {
+  const rows = buildActivity({
+    gateEvents: [{ ts: "2026-08-24T10:00:00Z", status: "pass", gate: "unit", command: "", new_failures: 0, duration_ms: 500 }],
+    lifecycleEvents: [{ kind: "phase-transition", ts: "2026-08-24T09:00:00Z", summary: "", payload: {} }],
+    artifacts: [
+      { ts: "2026-08-24T11:00:00Z", name: "prd.md" },
+      { ts: "2026-08-24T08:30:00Z", name: "baseline/before.json" },
+    ],
+    limit: 30,
+  });
+  assert.deepEqual(rows.map((r) => r.ts), [
+    "2026-08-24T11:00:00Z",
+    "2026-08-24T10:00:00Z",
+    "2026-08-24T09:00:00Z",
+    "2026-08-24T08:30:00Z",
+  ]);
+  assert.match(rows[0].text, /prd\.md/);
+});
