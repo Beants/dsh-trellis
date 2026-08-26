@@ -158,7 +158,9 @@ baseline 回归 / 连败 / 卡住 / 证据滞后 / PRD 确认后修订 / 验证�
 按天分组的竖轨时间线、验证链 chips（点击展开节点输出），以及默认折叠的
 门禁与基线明细。阶段模型声明化：段位自动跟随 workflow.md 的 Phase 标题，语义可经
 `.trellis/phase-map.json` 覆盖（模板见 `assets/phase-map.default.json`；两边不一致时收件箱出
-info 漂移告警）。面板头部附任务选择器（`<select>` 列未归档任务，切换即生效并持久化至
+info 漂移告警）。面板头部附任务选择器（`<select>` 列未归档任务 + **归档任务按月
+折叠分组**——`归档 · 2026-08` 形式的原生 optgroup，选中即查看该任务的冻结终态；
+最近 12 个月、每月 ≤50 条，超限如实标注，切换即生效并持久化至
 sessionStorage）与 ↻ 手动刷新按钮 + "N 秒前更新" 新鲜度标签（只计成功拉取，在途守卫防竞态）。数据由插件
 在 dsh 进程内挂载的只读端点 `/trellis-card/api/status?cwd=&sessionId=&taskId=` 提供，
 约 5s 轮询、页面不可见暂停；非 Trellis 工作区不渲染任何内容。

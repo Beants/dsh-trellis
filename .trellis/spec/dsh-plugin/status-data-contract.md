@@ -314,3 +314,56 @@ const segments = derivePhaseSegments(workflowMd);      // workflow 是结构事�
 const map = resolvePhaseModel(cwd);                    // 文件 ?? 内置
 if (segmentIds(segments) ≠ segmentIds(map)) attention.push(drift);
 ```
+
+## Scenario: 归档任务按月折叠（任务选择器历史区，08-26-archive-fold-view）
+
+### 1. Scope / Trigger
+
+任何改动 `.trellis/tasks/archive/` 消费逻辑的代码：`listArchivedTasks`、
+payload `archive` 字段、`resolveActiveTask` 的归档扫描阶段、或选择器的
+optgroup 渲染。
+
+### 2. Signatures
+
+```js
+// lib/status-source.js
+listArchivedTasks(cwd) →
+  [{ month: "yyyy-mm", tasks: [{id, status}], truncatedCount?: number }]
+
+// resolveActiveTask 手动路径第三阶段（未归档扫描之后）
+命中归档 → { id, dir, status, source: "manual-archive" }
+```
+
+### 3. Contracts
+
+- **月目录形状**：`archive/<yyyy-mm>/<task>/`（正则 `^\d{4}-(0[1-9]|1[0-2])$`，
+  非此形状的目录整体忽略）。id 命名空间与 listActiveTasks 一致
+  （`meta.id || basename`）。
+- **排序键是目录名而非 id**：月内按 dirname 倒序 = 新→旧。meta.id 可以是任意
+  字符串（无日期前缀），只有 dirname（必带 MM-DD）保证时间序——按 id 排序的
+  旧实现在「id 不带日期前缀」的项目里会倒序（archive-list UT-001 抓出）。
+- **上限**：最近 12 个月、每月 ≤50 条；超出以 `truncatedCount` 如实披露，
+  **不得静默截断**。该列表随每个 5s 轮询下发，无上限会线性放大轮询体积。
+- **payload**：`archive` 与 `tasks` 同规则——任务分支与 no-task 分支都必须带
+  （选择器冷启动）。
+- **解析优先级**：手动 taskId 的匹配顺序 = basename 直读 → 未归档 meta.id 扫描
+  → **归档扫描**（basename 或 meta.id 命中，新月份优先）。同名 id 未归档
+  恒胜归档。`source:"manual-archive"` 是只读历史查看的语义标记。
+- **安全不变量**：归档扫描仍在 `SAFE_TASK_ID`（纯 basename）约束之内，
+  归档路径不得成为路径遍历的新入口。
+
+### 4. Validation & Error Matrix
+
+| 条件 | 行为 |
+|---|---|
+| 无 archive 目录 | `[]`，payload 照常 |
+| 坏 task.json / 无 id+status | 该目录静默跳过（与 listActiveTasks 同标准） |
+| 空月（全部跳过后） | 不产出该月分组 |
+| 未知手动 taskId | 归档未命中 → 落回会话指针链（不 400） |
+
+### 5. Tests Required
+
+- UT（archive-list.test.mjs）：分组/双倒序/容错/上限披露/手动归档解析
+  （meta.id 与 basename 两形态）/同名优先级/未知回落。
+- IT（archive-view.test.mjs）：两分支 payload 均含 archive；归档任务端到端
+  选中（source=manual-archive，冻结 completed 态正常渲染 phases）。

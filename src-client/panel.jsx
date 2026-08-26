@@ -136,17 +136,23 @@ function EmptyState({ children }) {
 /**
  * Task picker — borderless "title-style" select (.tc-titleselect): the task
  * id IS the display, styled like the card heading it sits beside. Lists
- * un-archived tasks, value = current task id. onChange persists to
- * sessionStorage via the store and triggers an immediate fetch so the pill
- * + panel update within the click (not after the 5 s poll).
+ * un-archived tasks, then archived tasks as per-month <optgroup> history
+ * (collapsed by the browser's native select). value = current task id.
+ * onChange persists to sessionStorage via the store and triggers an
+ * immediate fetch so the pill + panel update within the click (not after
+ * the 5 s poll).
  *
- * When the current task id is not in the list (stale manual pick after
- * archive), a disabled placeholder keeps the select honest rather than
+ * When the current task id is in neither list (stale manual pick after a
+ * delete), a disabled placeholder keeps the select honest rather than
  * silently switching to the first option.
  */
-function TaskPicker({ sessionId, tasks, currentTaskId }) {
-  if (!tasks || tasks.length === 0) return null;
-  const inList = tasks.some((t) => t.id === currentTaskId);
+function TaskPicker({ sessionId, tasks, archive, currentTaskId }) {
+  const activeList = tasks ?? [];
+  const archiveList = archive ?? [];
+  if (activeList.length === 0 && archiveList.length === 0) return null;
+  const inList =
+    activeList.some((t) => t.id === currentTaskId) ||
+    archiveList.some((g) => g.tasks.some((t) => t.id === currentTaskId));
   const options = [];
   if (!inList && currentTaskId) {
     options.push(
@@ -157,13 +163,44 @@ function TaskPicker({ sessionId, tasks, currentTaskId }) {
       ),
     );
   }
-  for (const t of tasks) {
+  for (const t of activeList) {
     const statusLabel = TASK_STATUS[t.status]?.label ?? t.status;
     options.push(
       React.createElement(
         "option",
         { key: t.id, value: t.id },
         `${t.id}${statusLabel ? ` · ${statusLabel}` : ""}`,
+      ),
+    );
+  }
+  // Archived history: one <optgroup> per month (newest month first — the
+  // payload already sorts). Native optgroup = free collapsing, zero deps.
+  for (const group of archiveList) {
+    const children = [];
+    for (const t of group.tasks) {
+      const statusLabel = TASK_STATUS[t.status]?.label ?? t.status;
+      children.push(
+        React.createElement(
+          "option",
+          { key: t.id, value: t.id },
+          `${t.id}${statusLabel ? ` · ${statusLabel}` : ""}`,
+        ),
+      );
+    }
+    if (group.truncatedCount > 0) {
+      children.push(
+        React.createElement(
+          "option",
+          { key: `__more-${group.month}`, value: "", disabled: true },
+          `…另有 ${group.truncatedCount} 个`,
+        ),
+      );
+    }
+    options.push(
+      React.createElement(
+        "optgroup",
+        { key: `g-${group.month}`, label: `归档 · ${group.month}` },
+        children,
       ),
     );
   }
@@ -1735,6 +1772,7 @@ export function WorkflowPanel(props) {
         React.createElement(TaskPicker, {
           sessionId,
           tasks: data.tasks ?? [],
+          archive: data.archive ?? [],
           currentTaskId: null,
         }),
       ),
@@ -1822,6 +1860,7 @@ export function WorkflowPanel(props) {
           React.createElement(TaskPicker, {
             sessionId,
             tasks: data.tasks ?? [],
+            archive: data.archive ?? [],
             currentTaskId: data.task.id,
           }),
           taskStatus
