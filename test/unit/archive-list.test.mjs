@@ -82,6 +82,9 @@ test("default limit=10 returns a cross-month window regrouped by month", () => {
     assert.equal(groups[1].tasks.length, 3); // remainder of the 10-slot page
     assert.deepEqual(groups[1].tasks.map((t) => t.id), ["t08", "t09", "t10"]);
     assert.equal(groups[0].tasks[0].status, "completed");
+    // `at` = task-dir mtime as ISO (the display stamp source) — present for
+    // every readable dir
+    assert.match(groups[0].tasks[0].at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     // the old always-on caps/disclosure are gone
     assert.equal(groups[0].truncatedCount, undefined);
   } finally {

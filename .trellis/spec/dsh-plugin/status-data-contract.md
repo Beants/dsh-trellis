@@ -333,7 +333,12 @@ if (segmentIds(segments) ≠ segmentIds(map)) attention.push(drift);
 // lib/status-source.js
 countArchiveTotal(cwd) → number          // 合法月目录下子目录计数和，0 次文件读
 listArchivedTasks(cwd, {limit=10, offset=0}) →
-  { total /* 验证后条目总数 */, groups: [{month, tasks:[{id,status}]}] }
+  { total /* 验证后条目总数 */, groups: [{month, tasks:[{id,status,at}]}] }
+  // at = 任务目录 mtime 的 ISO 串（stat 失败 → null）——条目的展示时间戳
+  // 来源（task.json createdAt/completedAt 只有日期无时分）。仅展示元数据，
+  // 排序键仍是 dirname；同日条目的 at 与列表顺序偶发不同序是已知装饰性取舍。
+  // 浏览器渲染本地时区 MM-DD HH:mm（替代恒为 completed 的状态后缀）；
+  // at null 回落 `${id} · 状态` 旧标签。
 
 // lib/status-route.js
 parseArchiveQuery(searchParams) → { cwd, limit, offset }   // limit∈[1,100] 默认10

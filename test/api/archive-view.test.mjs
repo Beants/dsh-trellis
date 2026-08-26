@@ -96,6 +96,7 @@ test("/api/archive default params: shape, ordering, live-task isolation", async 
     );
     assert.equal(payload.groups[0].tasks[0].id, "done-task");
     assert.equal(payload.groups[0].tasks[0].status, "completed");
+    assert.match(payload.groups[0].tasks[0].at, /^\d{4}-\d{2}-\d{2}T/);
     // the live task is NOT in the archive groups
     assert.ok(payload.groups.every((g) => g.tasks.every((t) => t.id !== "live-task")));
   } finally {

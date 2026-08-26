@@ -298,12 +298,21 @@ function TaskPicker({ sessionId, cwd, tasks, archiveTotal, currentTaskId, taskSo
       for (const group of arc.groups) {
         const children = [];
         for (const t of group.tasks) {
+          // Archived entries carry `at` (task-dir mtime ISO, host-side).
+          // Render a local MM-DD HH:mm stamp instead of the status suffix —
+          // `task.py archive` always writes status "completed", so 已完成
+          // carries zero information; the stamp disambiguates same-day
+          // tasks. No/invalid `at` → legacy `${id} · status` label.
+          const d = parseLocal(t.at);
+          const stamp = d
+            ? `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+            : null;
           const statusLabel = TASK_STATUS[t.status]?.label ?? t.status;
           children.push(
             React.createElement(
               "option",
               { key: t.id, value: t.id },
-              `${t.id}${statusLabel ? ` · ${statusLabel}` : ""}`,
+              stamp ? `${t.id} · ${stamp}` : `${t.id}${statusLabel ? ` · ${statusLabel}` : ""}`,
             ),
           );
         }
