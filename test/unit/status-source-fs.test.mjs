@@ -9,7 +9,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   BUILTIN_PHASE_MAP,
+  buildActivity,
   buildPhases,
+  parseLifecycleEvents,
   resolveActiveTask,
   listActiveTasks,
   deriveGrade,
@@ -1515,4 +1517,70 @@ test("UT-080 buildPhases：分级缩放进 artifacts + 完成任务收尾段 don
       fx.cleanup();
     }
   }
+});
+
+test("UT-080 lifecycleKind 锚点：事件命中/anchor 过滤/未命中", () => {
+  // layer-2 anchor extension (2026-08-26): conversational steps whose
+  // evidence is a lifecycle event can now declare it instead of track:false.
+  const mapSteps = [
+    { id: "9.1", evidence: { lifecycleKind: "human-gate" } },
+    { id: "9.2", evidence: { lifecycleKind: "human-gate", anchor: "activation-approval" } },
+    { id: "9.3", evidence: { lifecycleKind: "phase-transition" } },
+  ];
+  const wfSteps = [
+    { id: "9.1", label: "gate any", meta: null, phaseNum: 9 },
+    { id: "9.2", label: "gate anchor", meta: null, phaseNum: 9 },
+    { id: "9.3", label: "transition", meta: null, phaseNum: 9 },
+  ];
+  const events = parseLifecycleEvents(
+    [
+      JSON.stringify({ kind: "human-gate", ts: "t1", anchor: "prd-confirm" }),
+      JSON.stringify({ kind: "phase-transition", ts: "t2", fromStatus: "planning", toStatus: "in_progress" }),
+    ].join("\n"),
+  );
+  const rows = deriveSteps({
+    workflowSteps: wfSteps,
+    mapSteps,
+    activeSegment: { id: "seg9", order: 9 },
+    taskDir: "/nonexistent",
+    taskJson: null,
+    gateEvents: [],
+    lifecycleEvents: events,
+    grade: "light",
+  });
+  const byId = Object.fromEntries(rows.map((s) => [s.id, s]));
+  // 9.1: a human-gate exists (prd-confirm) → done
+  assert.equal(byId["9.1"].state, "done");
+  // 9.2: no activation-approval event → not done (anchor narrows)
+  assert.notEqual(byId["9.2"].state, "done");
+  // 9.3: phase-transition event → done
+  assert.equal(byId["9.3"].state, "done");
+  // no lifecycleEvents at all → lifecycleKind steps stay not-done
+  const none = deriveSteps({
+    workflowSteps: wfSteps,
+    mapSteps,
+    activeSegment: { id: "seg9", order: 9 },
+    taskDir: "/nonexistent",
+    taskJson: null,
+    gateEvents: [],
+    grade: "light",
+  });
+  assert.notEqual(none.find((s) => s.id === "9.1").state, "done");
+});
+
+test("UT-081 时间线渲染 human-gate / dispatch / consult（顶层字段 hoist）", () => {
+  // layer-1 timeline coverage (2026-08-26): these kinds landed on disk all
+  // along but buildActivity only rendered phase-transition / *-verdict.
+  const events = parseLifecycleEvents(
+    [
+      JSON.stringify({ kind: "human-gate", ts: "2026-08-26T03:47:32Z", anchor: "activation-approval", summary: "用户批准 prd" }),
+      JSON.stringify({ kind: "dispatch", ts: "2026-08-26T04:00:00Z", role: "implement", status: "DONE" }),
+      JSON.stringify({ kind: "consult", ts: "2026-08-26T05:00:00Z", channel: "teacher", topic: "排序键" }),
+    ].join("\n"),
+  );
+  const rows = buildActivity({ gateEvents: [], lifecycleEvents: events, artifacts: [] });
+  const byIcon = Object.fromEntries(rows.map((r) => [r.icon, r]));
+  assert.equal(byIcon["👤"].text, "用户批准 prd"); // summary wins
+  assert.match(byIcon["🤖"].text, /派发 implement · DONE/); // fallback label
+  assert.match(byIcon["💬"].text, /咨询 teacher/);
 });

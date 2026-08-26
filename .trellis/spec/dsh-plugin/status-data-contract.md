@@ -504,3 +504,46 @@ const { total, groups } = listArchivedTasks(cwd, { limit, offset });  // 仅此�
 
 - UT-078：completed+null → 3.4 done（豁免）；completed+sha → done（正常锚点）；
   in_progress+null → 非 done（豁免关闭）；finish 注三态文案。
+
+## Scenario: lifecycle 事件的完整消费（时间线 + lifecycleKind 锚点，2026-08-26 调研增量）
+
+> 上游调研（ai-native-trellis marketplace + 主仓库）结论：官方信任模型是
+> 「agent 自觉 append，漏记无法事后校验」（lifecycle-events-protocol 已知
+> 限制），方向是脚本中介自动化；report.json 的 lifecycle 投影
+> （_rebuild_lifecycle）本机已同步。本插件的三层对齐：
+
+### Contracts
+
+- **时间线全覆盖**：buildActivity 渲染全部五类事件——phase-transition（➜）、
+  *-verdict（🧾）、human-gate（👤）、dispatch（🤖）、consult（💬）。文案
+  优先 summary，缺失时用 hoist 字段拼兜底（`人工确认 ${anchor}` /
+  `派发 ${role} · ${status}` / `咨询 ${channel}`）。rail 颜色：👤/💬 info、
+  🤖 accent。
+- **锚点第五类 lifecycleKind**：stepAnchorHit 支持
+  `evidence: { lifecycleKind, anchor? }`——匹配 `parseLifecycleEvents`
+  归一后的事件（kind 相等 + 可选 payload.anchor 过滤）；与其他锚点维度
+  合取。对话型步骤（原 track:false「？」）在 agent 落了对应事件后自动判
+  done。传参链：deriveSteps ← buildPhases ← computeStatus 的
+  lifecycleEvents。
+- **hoist 字段全集**：verdict / mode / node / gate / fromStatus / toStatus /
+  anchor / role / status（dispatch 的 worker 交接状态，与 gate status 不同
+  物）/ channel / topic。
+- **生产者自动化（archive 侧，after_archive 钩子）**：不改 trellis 核心——
+  证据生产走 `hooks.after_archive` 扩展点（task.py 原生：目录移动 + 自动提交
+  后触发，`TASK_JSON_PATH` 指向归档后 task.json，cwd=repo_root，hook 失败仅
+  WARN 不阻塞）。钩子 `archive_evidence.py`（marketplace workflow 层交付，
+  项目 config.yaml 显式接线）在归档时刻补两份核心不写的证据：
+  ① `task.json.commit` = work commit sha（HEAD subject 匹配
+  `chore(task): archive` 前缀 → work=HEAD~1 且证据 amend 进该提交保树净；
+  否则 work=HEAD、写文件并 WARN 树脏=--no-commit 路径；已有值不覆盖；
+  非 git 环境跳过该字段）；
+  ② `lifecycle-events.jsonl` 追加 phase-transition(in_progress→completed)
+  顶层规范形状事件，summary 携带 short sha。已知边界：auto-commit 失败路径
+  task.py return 1 在 hook 之前，钩子不跑——该路径本需人工介入 git，证据
+  可事后手动补跑脚本。三路径 e2e 已验证（amend 折入 / --no-commit 脏树
+  披露 / 非 git 只落事件）。
+
+### Tests Required
+
+- UT-080：lifecycleKind 命中 / anchor 过滤不命中 / 无事件不命中。
+- UT-081：三类新事件的时间线渲染（summary 优先 + hoist 兜底文案）。

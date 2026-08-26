@@ -1428,6 +1428,10 @@ function railDotStyle(icon) {
   if (icon === "⚠") return { background: statusTint("critical").fg };
   if (icon === "➜") return { background: tc.accent };
   if (icon === "🧾") return { background: statusTint("info").fg };
+  // lifecycle events (human-gate / dispatch / consult): info-wash family,
+  // distinct glyphs on the text side — the rail reads "non-machine evidence"
+  if (icon === "👤" || icon === "💬") return { background: statusTint("info").fg };
+  if (icon === "🤖") return { background: tc.accent };
   return { border: `1px solid ${tc.hairline}`, background: "transparent" };
 }
 
