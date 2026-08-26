@@ -1146,6 +1146,58 @@ test("UT-072 锚点判定：单边 artifact2 缺失 → 不 done；taskField nul
   }
 });
 
+test("UT-078 commit 锚点 completed 豁免：归档任务不得永远「待 commit」", () => {
+  // 2026-08-26 audit finding: no producer ever wrote task.json.commit (7/7
+  // samples null), so every archived task's 3.4 step stayed pending with a
+  // misleading 待commit tag forever. Waiver: archive FOLLOWS commit by
+  // workflow definition — a completed task's archive membership is the
+  // observable evidence even when the sha went unrecorded.
+  const fx = makeTrellis({ tasks: { t: { id: "t", status: "completed" } } });
+  try {
+    const taskDir = path.join(fx.cwd, ".trellis", "tasks", "t");
+    const finish = (taskJson) =>
+      deriveSteps({
+        ...STEP_EVIDENCE_BASE,
+        activeSegment: { id: "finish", order: 3 },
+        mapSteps: STEP_MAP.finish,
+        taskDir,
+        taskJson,
+      });
+    // completed + commit null → waiver applies → done (pre-fix: pending)
+    const archived = finish({ id: "t", status: "completed", commit: null });
+    assert.equal(archived.find((s) => s.id === "3.4").state, "done");
+    // completed + sha recorded → done via the normal anchor path
+    const recorded = finish({ id: "t", status: "completed", commit: "abc123" });
+    assert.equal(recorded.find((s) => s.id === "3.4").state, "done");
+    // in_progress + commit null → waiver OFF → not done (pending family;
+    // being the only tracked finish step it reads as the inferred current,
+    // same as UT-072's no-status fixture)
+    const active = finish({ id: "t", status: "in_progress", commit: null });
+    assert.notEqual(active.find((s) => s.id === "3.4").state, "done");
+
+    // finish note honesty via buildPhases: unrecorded sha on a completed
+    // task must NOT claim "任务目录无产物"
+    const phases = buildPhases({
+      workflowSteps: parseWorkflowSteps(WORKFLOW_MD_STEPS),
+      map: BUILTIN_PHASE_MAP,
+      activeSegmentId: "finish",
+      taskDir,
+      taskJson: { id: "t", status: "completed", commit: null },
+      gateEvents: [],
+      grade: "light",
+      taskMeta: {},
+      phase: { subState: "done", missing: [], minutesIdle: null, stalled: false },
+      prdMtimeMs: null,
+    });
+    const finishCard = phases.find((p) => p.id === "finish");
+    assert.equal(finishCard.note, "已提交（归档时未记录 sha）");
+    assert.equal(finishCard.steps.find((s) => s.id === "3.4").state, "done");
+    assert.equal(finishCard.steps.find((s) => s.id === "3.4").tag, null);
+  } finally {
+    fx.cleanup();
+  }
+});
+
 test("UT-073 deriveSteps：当前步推断落在最高 done 之后的第一个 tracked", () => {
   const fx = makeTrellis({ tasks: { t: { id: "t", status: "in_progress" } } });
   try {

@@ -473,3 +473,34 @@ const { total, groups } = listArchivedTasks(cwd, { limit, offset });  // 仅此�
   事故的回归守卫）+ phase-transition 顶层字段 hoist。
 - UT-077：data 覆盖语义——tagged 节点消费 data verdict，untagged 节点不受
   顶层字段污染（pending-required 而非假 pass）。
+
+## Scenario: task.json.commit 的生产者与锚点豁免（2026-08-26 审计沉淀）
+
+> 同期审计发现第 4 起同类事故（方向相反）：phase-map 的 3.4 锚点
+> （`taskField: "commit"`）与 finish 卡注消费 `task.json.commit`，但**没有任何
+> 生产者写它**（7/7 样本 null）——每个已归档任务的 3.4 永远 pending、永远挂着
+> 误导性的「待 commit」，finish 注永远 fallback 到「任务目录无产物」。
+
+### Contracts
+
+- **生产者**：`task.py archive`（`common/task_store.py`）在写
+  `status:"completed"` 的同一次 write 里，若 `commit` 为空则记录
+  `git rev-parse HEAD`（best-effort：非 git 环境/失败 → 保持 null）。
+- **消费侧豁免**：`stepAnchorHit` 对 `taskField:"commit"` 在
+  `taskJson.status === "completed"` 时视为命中——归档在 workflow 定义上
+  **跟随** commit 发生，归档事实本身就是 3.4 的可观测证据；豁免只作用于该
+  锚点维度，同 step 其他 evidence 仍为合取。finish 注在 completed 且无 sha
+  时显示「已提交（归档时未记录 sha）」，不得声称「无产物」。
+- **审计矩阵**（其余边界已核对无恙）：gate-result.jsonl 字段对齐、
+  diff.json（数组 + resolved_failures canonical 名 + passed 缺失=null）、
+  evidence-plan.commands[].id、session 指针（path 形态 candidatesFor 兼容）、
+  phase-map 模板 ≡ 内置、workflow 步骤解析 17/17、settings 键名、
+  状态枚举 planning/in_progress/completed 全覆盖。
+- **已知非缺陷缺口**：human-gate / dispatch / consult 三类 lifecycle 事件
+  不进「最近动态」时间线（buildActivity 只渲染 phase-transition 与
+  *-verdict）——展示增强项，非形状缺陷。
+
+### Tests Required
+
+- UT-078：completed+null → 3.4 done（豁免）；completed+sha → done（正常锚点）；
+  in_progress+null → 非 done（豁免关闭）；finish 注三态文案。
