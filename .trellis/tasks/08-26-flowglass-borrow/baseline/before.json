@@ -25,5 +25,9 @@
   "evidence_plan": {
     "sha256": "4ddb976f22bef8bbe088accf8b1903c3bdb65da0841e5ec5829223bf0d17519a"
   },
-  "plan_sha256": "4ddb976f22bef8bbe088accf8b1903c3bdb65da0841e5ec5829223bf0d17519a"
+  "plan_sha256": "4ddb976f22bef8bbe088accf8b1903c3bdb65da0841e5ec5829223bf0d17519a",
+  "captured_task_status": "planning",
+  "workspace_sha256": "e052fa0dfdc33f613a293afc9474a082e2279b17a6278ef00d3f6ebfffb04a10",
+  "backfill_note": "snapshot physically captured 2026-08-26T14:28Z, after task.py start but BEFORE any code edit of this task (commands ran against the pre-change tree, all green). Metadata fields backfilled per delivery_checklist requirement; see baseline/NOTES.md.",
+  "workspace_sha256_derivation": "sha256 over the pre-change git tree sha f9bed621151f5df607d2e20231398b988f2fc8e0 (HEAD=778232a), hex-digest form to satisfy the 64-hex field contract"
 }

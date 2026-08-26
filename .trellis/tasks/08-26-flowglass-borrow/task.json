@@ -12,7 +12,7 @@
   "assignee": "Xu",
   "createdAt": "2026-08-26",
   "completedAt": null,
-  "branch": null,
+  "branch": "main",
   "base_branch": "main",
   "worktree_path": null,
   "commit": null,

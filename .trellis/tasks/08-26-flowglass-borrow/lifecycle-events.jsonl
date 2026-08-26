@@ -1,1 +1,2 @@
 {"schema":1,"ts":"2026-08-26T14:57:06Z","task":"08-26-flowglass-borrow","kind":"dispatch","role":"implement","status":"DONE","filesTouched":26,"summary":"flowglass五项落地: session-log解析器+liveProvider/stalled精化/live段+attention追加/rail+live-strip+draft/构建链接入primitives; 200测试全绿"}
+{"schema":1,"ts":"2026-08-26T15:01:24Z","task":"08-26-flowglass-borrow","kind":"dispatch","role":"check","status":"DONE_WITH_CONCERNS","filesTouched":3,"summary":"check: 修复live-strip hooks违规/summarizeChild durMs epoch错误/补做step12 spec沉淀; 200/200复绿; smoke双模OK"}
