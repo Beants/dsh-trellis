@@ -9,6 +9,7 @@
 | [webserver-route-contract.md](./webserver-route-contract.md) | `ctx.webServer` 路由注册语义：prefix 直通完整 URL、响应式注入、错误矩阵 | 给插件新增/修改任何 HTTP 端点时；排查插件路由 404 时 |
 | [status-data-contract.md](./status-data-contract.md) | 状态卡证据文件契约：`readTaskMeta` truthy 判定、diff 缺失字段=unknown；任务 id 命名空间（`meta.id \|\| basename`）与手动选择容错 | 改 `lib/status-source.js`/`status-route.js`/`src-client/` 任何读 `.trellis/` 证据或产出任务 id 的代码时 |
 | [client-bundle-contract.md](./client-bundle-contract.md) | 浏览器半构建链契约：lazy-CJS factory wrapper 形状、external 白名单（零新运行时依赖）、产物进 VCS、package.json 三处声明 | 改 `src-client/` 或 `scripts/build-client.mjs` 时；排查浏览器半不加载/双 React/产物漂移时 |
+| [settings-namespace-contract.md](./settings-namespace-contract.md) | 配置热生效契约：`dsh-trellis` 设置命名空间注册、三层解析、字段生效时机矩阵、settingsScope + 设置标签页 | 改任何配置读取路径、`lib/settings.js`、或设置标签页时 |
 
 ## 背景资料
 
@@ -37,10 +38,12 @@
   08-26-pre-step-eval 的 research/pre-step-injection.md），首选 context()
   而非 pre-step。注意 `includeRuntimeContext: false`（默认 true）会整体关闭
   context 注入——section 无此全局开关，可靠性占优。
-- **`dsh-host-apiproxy` 的 `WEB_SETTINGS_NAMESPACES` 白名单默认不含第三方插件
-  settings 命名空间**：Web client 读不到未列名命名空间（读设置页 tab 会拿到
-  unavailable）。同类项目用 `--patch-harness` 补丁方案；本插件若做 Web 设置页
-  需评估更干净的路径（settings.yaml 热重载不受此限制）。
+- **`WEB_SETTINGS_NAMESPACES` 白名单在本版 DSH 不存在**（2026-08-26 全 harness
+  grep 验证为空；系同类项目针对旧版 rc.6 的 `--patch-harness` 方案所描述的坑）。
+  本版 apiproxy `settings.describe` 端点下发**全部**已注册命名空间，第三方插件
+  的 Web 设置页走原生 `settingsScope` 服务即可，无需补丁——本插件设置标签页
+  （08-26-settings-hot-reload）即按此实现，契约见
+  [settings-namespace-contract.md](./settings-namespace-contract.md)。
 
 ### 本仓库资产边界（08-26-trellis-git-guard 任务沉淀）
 

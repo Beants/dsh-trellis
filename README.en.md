@@ -31,14 +31,37 @@ Restart `dsh web`, then in any session: `/trellis-init your-name`, then describe
 
 ## Configuration
 
+Three layers (later overrides earlier); the top two apply without a restart:
+
+```text
+schema defaults <- profile plugin config (cordis.patch.yml, restart)
+               <- the dsh-trellis section of ~/.dsh/settings.yaml (hot-published)
+```
+
 ```yaml
 - id: dsh-trellis
   name: dsh-trellis
   config:
-    injectWorkflowState: true    # per-turn <trellis-workflow> breadcrumb (default true)
-    workflowSectionOrder: -97    # prompt section order (default -97)
+    injectWorkflowState: true    # per-turn <trellis-workflow> breadcrumb (default true; new sessions)
+    workflowSectionOrder: -97    # prompt section order (default -97; new sessions)
     pythonCommand: python3       # Python interpreter; set to `python` on Windows
+    statusCard: true             # register the /trellis-card route (default true)
+    stallMinutes: 15             # idle minutes before the "possibly stalled" warning
+    circuitBreakerThreshold: 3   # rollbacks count that trips the breaker warning
 ```
+
+User overrides live in `~/.dsh/settings.yaml` (hot-applies to the next command /
+status poll / new session):
+
+```yaml
+dsh-trellis:
+  statusCard: false
+  stallMinutes: 10
+```
+
+Or edit them in the Web UI: **Settings → Plugins → Trellis 工作流** — a tab that
+reads/writes every field through the standard DSH settings channel
+(revision-checked), no restart needed.
 
 ## Hook equivalence
 

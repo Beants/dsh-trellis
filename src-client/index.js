@@ -1,14 +1,19 @@
 /**
- * dsh-trellis browser half — apply(ctx) registers the pill and the
- * "trellis workflow" view tab. Built by scripts/build-client.mjs into
- * lib/client.js (lazy-CJS factory bundle consumed by the DSH web shell).
+ * dsh-trellis browser half — apply(ctx) registers the pill, the
+ * "trellis workflow" view tab, and the Settings → Plugins tab. Built by
+ * scripts/build-client.mjs into lib/client.js (lazy-CJS factory bundle
+ * consumed by the DSH web shell).
  */
 import React from "react";
 import { StatusPill } from "./pill.jsx";
 import { WorkflowPanel } from "./panel.jsx";
+import { TrellisSettingsTab } from "./settings-tab.jsx";
 import { TrellisBoundary, DebugBox } from "./boundary.jsx";
 
-export const inject = ["slots"];
+export const inject = ["slots", "settingsScope"];
+
+/** Settings namespace served by the host half (lib/settings.js). */
+const SETTINGS_NS = "dsh-trellis";
 
 export function apply(ctx) {
   // R12 直开二次升级: the workspaces service (provided by the SAME
@@ -67,4 +72,42 @@ export function apply(ctx) {
       },
     ),
   );
+
+  // Settings → Plugins tab (id must be unique within the settings.plugins.tab
+  // slot; the framework renders one top-level tab per registered entry).
+  // Data flows through the settingsScope service (provided by
+  // dsh-client-ui-settings, declared in package.json dsh.client.inject): the
+  // bound scope reads the dsh-trellis namespace mirror and writes via
+  // revision-checked mutate. Defensive: if the service is absent in some
+  // deployment, skip the tab — pill and view tab stay functional.
+  const settingsScope =
+    typeof ctx?.get === "function"
+      ? (() => {
+          try {
+            return ctx.get("settingsScope");
+          } catch {
+            return null;
+          }
+        })()
+      : null;
+  if (settingsScope && typeof settingsScope.bind === "function") {
+    const scope = settingsScope.bind({ namespace: SETTINGS_NS });
+    ctx.slots.inject("settings.plugins.tab", () =>
+      ctx.slots.register(
+        {
+          name: "settings.plugins.tab",
+          id: "dsh-trellis",
+          order: 20,
+          label: () => "Trellis 工作流",
+        },
+        function SettingsSeat() {
+          return React.createElement(
+            TrellisBoundary,
+            null,
+            React.createElement(TrellisSettingsTab, { scope }),
+          );
+        },
+      ),
+    );
+  }
 }
