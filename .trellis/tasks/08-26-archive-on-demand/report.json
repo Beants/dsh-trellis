@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "taskNo": "08-26-archive-on-demand",
+  "projectUrl": "https://github.com/Beants/dsh-trellis",
+  "reporter": "name=Xu\ninitialized_at=2026-08-14T11:04:06.370248",
+  "taskDescription": "任务选择器归档改为按需加载（默认最近 10 条，可翻页）",
+  "taskStartTime": null,
+  "taskEndTime": null,
+  "testStats": {},
+  "fixEvents": [],
+  "extra": {}
+}

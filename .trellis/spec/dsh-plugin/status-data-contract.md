@@ -315,55 +315,100 @@ const map = resolvePhaseModel(cwd);                    // 文件 ?? 内置
 if (segmentIds(segments) ≠ segmentIds(map)) attention.push(drift);
 ```
 
-## Scenario: 归档任务按月折叠（任务选择器历史区，08-26-archive-fold-view）
+## Scenario: 归档历史按需加载（任务选择器，08-26-archive-on-demand）
+
+> 2026-08-26 由 archive-on-demand 任务沉淀：旧的「归档清单随每个 5s 轮询全量下发」
+> （12 月 × 50 条 = 最多 600 次 task.json 读/次轮询）把按需才用的历史数据放进了
+> 热路径。修正哲学：**轮询只带廉价的门控计数，清单本身按需分页拉取**。
 
 ### 1. Scope / Trigger
 
-任何改动 `.trellis/tasks/archive/` 消费逻辑的代码：`listArchivedTasks`、
-payload `archive` 字段、`resolveActiveTask` 的归档扫描阶段、或选择器的
-optgroup 渲染。
+任何改动 `.trellis/tasks/archive/` 消费逻辑的代码：`countArchiveTotal`、
+`listArchivedTasks`（分页版）、`/api/status` 的 `archiveTotal` 字段、
+`/api/archive` 端点、`resolveActiveTask` 的归档扫描阶段、或选择器的归档区渲染。
 
 ### 2. Signatures
 
 ```js
 // lib/status-source.js
-listArchivedTasks(cwd) →
-  [{ month: "yyyy-mm", tasks: [{id, status}], truncatedCount?: number }]
+countArchiveTotal(cwd) → number          // 合法月目录下子目录计数和，0 次文件读
+listArchivedTasks(cwd, {limit=10, offset=0}) →
+  { total /* 验证后条目总数 */, groups: [{month, tasks:[{id,status}]}] }
 
-// resolveActiveTask 手动路径第三阶段（未归档扫描之后）
+// lib/status-route.js
+parseArchiveQuery(searchParams) → { cwd, limit, offset }   // limit∈[1,100] 默认10
+                                                            // offset∈[0,5000] 默认0
+GET /trellis-card/api/archive?cwd=&limit=&offset=
+  → { total, limit, offset, groups }      // limit/offset 回显钳制后的值
+
+// /api/status payload：archive 数组已移除；两分支均带 archiveTotal
+// resolveActiveTask 手动路径第三阶段（未归档扫描之后）不变：
 命中归档 → { id, dir, status, source: "manual-archive" }
 ```
 
 ### 3. Contracts
 
-- **月目录形状**：`archive/<yyyy-mm>/<task>/`（正则 `^\d{4}-(0[1-9]|1[0-2])$`，
-  非此形状的目录整体忽略）。id 命名空间与 listActiveTasks 一致
-  （`meta.id || basename`）。
-- **排序键是目录名而非 id**：月内按 dirname 倒序 = 新→旧。meta.id 可以是任意
-  字符串（无日期前缀），只有 dirname（必带 MM-DD）保证时间序——按 id 排序的
-  旧实现在「id 不带日期前缀」的项目里会倒序（archive-list UT-001 抓出）。
-- **上限**：最近 12 个月、每月 ≤50 条；超出以 `truncatedCount` 如实披露，
-  **不得静默截断**。该列表随每个 5s 轮询下发，无上限会线性放大轮询体积。
-- **payload**：`archive` 与 `tasks` 同规则——任务分支与 no-task 分支都必须带
-  （选择器冷启动）。
-- **解析优先级**：手动 taskId 的匹配顺序 = basename 直读 → 未归档 meta.id 扫描
-  → **归档扫描**（basename 或 meta.id 命中，新月份优先）。同名 id 未归档
-  恒胜归档。`source:"manual-archive"` 是只读历史查看的语义标记。
-- **安全不变量**：归档扫描仍在 `SAFE_TASK_ID`（纯 basename）约束之内，
-  归档路径不得成为路径遍历的新入口。
+- **两套计数语义，不得混用**：`archiveTotal`（status payload）是 readdir 目录计数
+  ——损坏 task.json 的目录也计入，只做「加载归档…」入口显隐门控；`total`
+  （/api/archive 响应）是逐条读 task.json 验证后的总数——翻页终态
+  「已加载全部 M 条」依赖它。坏目录项目里 total < archiveTotal 是预期。
+- **月目录形状与排序键冻结**：`archive/<yyyy-mm>/<task>/`（`ARCHIVE_MONTH` 正则）；
+  月目录名倒序、月内**目录名**（非 meta.id）倒序 = 新→旧；id 命名空间与
+  listActiveTasks 一致（`meta.id || basename`）。分页窗口 = 展平序上
+  `[offset, offset+limit)` 切片后按月重组；offset ≥ total → `groups: []`、
+  total 照常。
+- **全量枚举只在按需调用发生**：total 必须 = 验证后总数，故无惰性停扫；成本
+  = 归档总数次文件读，仅出现在用户显式点击时（轮询侧 0 次文件读）。旧
+  ARCHIVE_MAX_MONTHS/ARCHIVE_MAX_PER_MONTH/truncatedCount 已删除——由
+  offset/limit + total 显式披露取代，不得静默截断。
+- **payload**：`archive` 数组不得回归 `/api/status`（两分支；IT 断言键不存在）；
+  `archiveTotal` 与 `tasks` 同规则——任务分支与 no-task 分支都必须带。
+- **分页参数宽进严出**：limit/offset 是优化旋钮不是安全边界——非数字/缺失取
+  默认（10/0），数值钳制到 [1,100]/[0,5000]，小数 floor；钳制后的值在响应中
+  原样回显。`cwd` 与 /api/status 同规约（绝对路径否则 400 同文案）。
+- **sentinel 选择器值**：`archive:load` / `archive:more` 含 `:`——在
+  SAFE_TASK_ID 字符域之外，真实任务 option 不可能碰撞；onChange 以全等比较
+  分流，sentinel 只触发拉取、绝不 setTaskId；受控 select 的显示值随重渲染回落
+  到当前任务。
+- **浏览器侧状态机本地化**：未加载/加载中/已加载/失败/空/全部加载是组件本地
+  state——不进共享 store、不进 sessionStorage，刷新回到未加载是预期产品行为；
+  拉取失败保留已加载分组、入口转「加载失败，点击重试」；in-flight 守卫防并发。
+- **解析优先级不变**：手动 taskId 的匹配顺序 = basename 直读 → 未归档 meta.id
+  扫描 → 归档扫描。同名 id 未归档恒胜归档；选中归档任务（含冷启动，此时
+  下拉渲染**可选中**的 `<id> · 归档` 占位而非「已不在清单」）不依赖归档清单
+  是否已加载。`source:"manual-archive"` 是只读历史查看的语义标记。
 
 ### 4. Validation & Error Matrix
 
 | 条件 | 行为 |
 |---|---|
-| 无 archive 目录 | `[]`，payload 照常 |
-| 坏 task.json / 无 id+status | 该目录静默跳过（与 listActiveTasks 同标准） |
-| 空月（全部跳过后） | 不产出该月分组 |
-| 未知手动 taskId | 归档未命中 → 落回会话指针链（不 400） |
+| 无 archive 目录 | `archiveTotal: 0`、`{total:0, groups:[]}`，payload 照常 |
+| 坏 task.json / 无 id+status | listArchivedTasks 跳过（total 不计）；countArchiveTotal 照计 |
+| archiveTotal>0 但全部损坏 | 入口显示 → 拉取后 `total:0` → 「无归档任务」禁用行 |
+| limit=0 / 500 / abc / 2.9 | 1 / 100 / 10（默认）/ floor 钳制，回显钳制值 |
+| offset=-5 / 6000 / ≥total | 0 / 5000 / 空窗口（total 不变） |
+| cwd 相对路径 / 缺失 | 400 `"cwd must be an absolute path"` |
+| 拉取失败（网络/500/坏 JSON） | 已加载分组保留，入口/翻页行转「加载失败，点击重试」 |
 
 ### 5. Tests Required
 
-- UT（archive-list.test.mjs）：分组/双倒序/容错/上限披露/手动归档解析
-  （meta.id 与 basename 两形态）/同名优先级/未知回落。
-- IT（archive-view.test.mjs）：两分支 payload 均含 archive；归档任务端到端
-  选中（source=manual-archive，冻结 completed 态正常渲染 phases）。
+- UT（archive-list.test.mjs）：分页窗口/跨月重组/offset 无重漏/total 窗口无关/
+  越界空窗/dirname 排序键/容错空态/countArchiveTotal 门控语义/parseArchiveQuery
+  默认·钳制·400；resolveActiveTask 归档解析（meta.id 与 basename 两形态）/
+  同名优先级/未知回落（行为不变守卫）。
+- IT（archive-view.test.mjs）：/api/archive 默认与翻页形状与回显、status 两分支
+  无 archive 键 + archiveTotal、空归档 0、cwd 400、limit 钳制回显、归档任务
+  端到端选中（source=manual-archive）。
+
+### 6. Wrong vs Correct
+
+```js
+// Wrong —— 历史数据进轮询热路径（旧形态）
+const archive = listArchivedTasks(cwd);   // 每 5s 最多 600 次文件读
+payload.archive = archive;                // 全量序列化随轮询下发
+
+// Correct —— 轮询只带门控计数，清单按需分页
+payload.archiveTotal = countArchiveTotal(cwd);        // readdir 计数，0 次文件读
+// 用户点击「加载归档…」：
+const { total, groups } = listArchivedTasks(cwd, { limit, offset });  // 仅此时枚举
+```

@@ -1,6 +1,7 @@
 /**
- * Unit tests for the archive listing + manual-archive resolution
- * (08-26-archive-fold-view: listArchivedTasks, resolveActiveTask phase 3).
+ * Unit tests for the on-demand archive listing + manual-archive resolution
+ * (08-26-archive-on-demand: listArchivedTasks pagination, countArchiveTotal,
+ * parseArchiveQuery; resolveActiveTask phase 3 — unchanged behavior).
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -8,9 +9,11 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  countArchiveTotal,
   listArchivedTasks,
   resolveActiveTask,
 } from "../../lib/status-source.js";
+import { parseArchiveQuery, StatusQueryError } from "../../lib/status-route.js";
 
 /**
  * Fixture: a Trellis workspace with un-archived tasks and an archive tree.
@@ -47,110 +50,213 @@ function makeWorkspace({ tasks = {}, archived = {} } = {}) {
 
 const META = (id, status = "completed") => ({ id, status });
 
-// --- listArchivedTasks ------------------------------------------------------
+/** 12-entry fixture: 2026-08 has 08-31-t1…08-01-t7, 2026-07 has 07-30-t8…07-02-t12. */
+function makePagedWorkspace() {
+  const archived = { "2026-08": {}, "2026-07": {} };
+  for (let i = 1; i <= 7; i += 1) {
+    archived["2026-08"][`08-${String(31 - (i - 1) * 5).padStart(2, "0")}-t${i}`] =
+      META(`t${String(i).padStart(2, "0")}`);
+  }
+  for (let i = 8; i <= 12; i += 1) {
+    archived["2026-07"][`07-${String(30 - (i - 8) * 7).padStart(2, "0")}-t${i}`] =
+      META(`t${String(i).padStart(2, "0")}`);
+  }
+  return makeWorkspace({ archived });
+}
 
-test("archive listing groups by month, newest month and newest task first", () => {
-  const fx = makeWorkspace({
-    archived: {
-      "2026-07": {
-        "07-01-old": META("old-task"),
-        "07-15-mid": META("mid-task"),
-      },
-      "2026-08": {
-        "08-20-late": META("late-task"),
-        "08-01-early": META("early-task"),
-      },
-    },
-  });
+const flatten = (groups) => groups.flatMap((g) => g.tasks.map((t) => t.id));
+
+// --- listArchivedTasks: pagination ------------------------------------------
+
+// UT-001
+test("default limit=10 returns a cross-month window regrouped by month", () => {
+  const fx = makePagedWorkspace();
   try {
-    const out = listArchivedTasks(fx.cwd);
+    const { total, groups } = listArchivedTasks(fx.cwd);
+    assert.equal(total, 12);
     assert.deepEqual(
-      out.map((g) => g.month),
+      groups.map((g) => g.month),
       ["2026-08", "2026-07"],
     );
-    assert.deepEqual(
-      out[0].tasks.map((t) => t.id),
-      ["late-task", "early-task"], // id descending within the month
-    );
-    assert.deepEqual(
-      out[1].tasks.map((t) => t.id),
-      ["mid-task", "old-task"],
-    );
-    assert.equal(out[0].tasks[0].status, "completed");
-    assert.equal(out[0].truncatedCount, undefined);
+    assert.equal(groups[0].tasks.length, 7); // whole month fits the window
+    assert.equal(groups[1].tasks.length, 3); // remainder of the 10-slot page
+    assert.deepEqual(groups[1].tasks.map((t) => t.id), ["t08", "t09", "t10"]);
+    assert.equal(groups[0].tasks[0].status, "completed");
+    // the old always-on caps/disclosure are gone
+    assert.equal(groups[0].truncatedCount, undefined);
   } finally {
     fx.cleanup();
   }
 });
 
-test("archive listing uses the meta.id namespace and tolerates faults", () => {
+// UT-002
+test("offset paging: second page joins the first with no overlap, no gap", () => {
+  const fx = makePagedWorkspace();
+  try {
+    const first = listArchivedTasks(fx.cwd, { limit: 10, offset: 0 });
+    const second = listArchivedTasks(fx.cwd, { limit: 10, offset: 10 });
+    const ids1 = flatten(first.groups);
+    const ids2 = flatten(second.groups);
+    assert.deepEqual(ids2, ["t11", "t12"]);
+    const union = new Set([...ids1, ...ids2]);
+    assert.equal(union.size, 12);
+    assert.equal(ids1.filter((id) => ids2.includes(id)).length, 0);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+// UT-003
+test("total is independent of the page window", () => {
+  const fx = makePagedWorkspace();
+  try {
+    assert.equal(listArchivedTasks(fx.cwd, { limit: 10, offset: 0 }).total, 12);
+    assert.equal(listArchivedTasks(fx.cwd, { limit: 10, offset: 10 }).total, 12);
+    assert.equal(listArchivedTasks(fx.cwd, { limit: 2, offset: 0 }).total, 12);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+// UT-004
+test("offset ≥ total yields an empty window but keeps total", () => {
+  const fx = makePagedWorkspace();
+  try {
+    const edge = listArchivedTasks(fx.cwd, { limit: 10, offset: 12 });
+    assert.deepEqual(edge.groups, []);
+    assert.equal(edge.total, 12);
+    const far = listArchivedTasks(fx.cwd, { limit: 10, offset: 100 });
+    assert.deepEqual(far.groups, []);
+    assert.equal(far.total, 12);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+// UT-005
+test("within a month the sort key is the dir name, not meta.id", () => {
   const fx = makeWorkspace({
     archived: {
       "2026-08": {
-        "08-24-dirname": META("custom-id", "completed"),
-        "08-25-corrupt": null, // dir without task.json → skipped
-        "08-26-empty": { nope: 1 }, // task.json without id/status → skipped
+        "08-01-alpha": META("zebra"),
+        "08-02-beta": META("alpha"),
+        "08-03-gamma": META("mid"),
       },
-      "not-a-month": { "xx": META("hidden") }, // non yyyy-mm dir → ignored
-      "2026-09": {}, // empty month → no group
     },
   });
   try {
-    const out = listArchivedTasks(fx.cwd);
-    assert.equal(out.length, 1);
-    assert.deepEqual(out[0].tasks.map((t) => t.id), ["custom-id"]);
+    const { groups } = listArchivedTasks(fx.cwd, { limit: 10, offset: 0 });
+    // dirname desc (08-03/08-02/08-01), NOT id lexicographic (alpha/mid/zebra)
+    assert.deepEqual(
+      groups[0].tasks.map((t) => t.id),
+      ["mid", "alpha", "zebra"],
+    );
   } finally {
     fx.cleanup();
   }
 });
 
-test("archive listing: no archive dir → []", () => {
-  const fx = makeWorkspace({ tasks: { "08-24-live": META("live", "in_progress") } });
+// UT-006
+test("fault tolerance: corrupt dirs skipped, empty months drop, no archive dir → empty", () => {
+  const corrupt = makeWorkspace({
+    archived: {
+      "2026-08": {
+        "08-24-good": META("good"),
+        "08-25-corrupt": null, // no task.json → skipped
+        "08-26-empty": { nope: 1 }, // no id/status → skipped
+      },
+      "2026-07": { "07-10-only-corrupt": null }, // month empties out → no group
+      "not-a-month": { xx: META("hidden") }, // non yyyy-mm dir → ignored
+    },
+  });
   try {
-    assert.deepEqual(listArchivedTasks(fx.cwd), []);
+    const out = listArchivedTasks(corrupt.cwd, { limit: 10, offset: 0 });
+    assert.equal(out.total, 1);
+    assert.deepEqual(
+      out.groups.map((g) => g.month),
+      ["2026-08"],
+    );
+    assert.deepEqual(out.groups[0].tasks.map((t) => t.id), ["good"]);
   } finally {
-    fx.cleanup();
+    corrupt.cleanup();
   }
-});
-
-test("archive listing caps per month and discloses the overflow", () => {
-  const entries = {};
-  for (let i = 0; i < 53; i += 1) {
-    entries[`08-${String(i + 1).padStart(2, "0")}-t${i}`] = META(`t${String(i).padStart(2, "0")}`);
-  }
-  const fx = makeWorkspace({ archived: { "2026-08": entries } });
+  const none = makeWorkspace({ tasks: { "08-24-live": META("live", "in_progress") } });
   try {
-    const out = listArchivedTasks(fx.cwd);
-    assert.equal(out.length, 1);
-    assert.equal(out[0].tasks.length, 50);
-    assert.equal(out[0].truncatedCount, 3);
-    // visible slice is the newest 50 (ids t52…t03, descending)
-    assert.equal(out[0].tasks[0].id, "t52");
-    assert.equal(out[0].tasks[49].id, "t03");
+    assert.deepEqual(listArchivedTasks(none.cwd, { limit: 10, offset: 0 }), {
+      total: 0,
+      groups: [],
+    });
   } finally {
-    fx.cleanup();
+    none.cleanup();
   }
 });
 
-test("archive listing keeps only the newest 12 months", () => {
-  const archived = {};
-  for (let i = 1; i <= 14; i += 1) {
-    const month = `2025-${String(i).padStart(2, "0")}`;
-    archived[month] = { [`t-${month}`]: META(`task-${month}`) };
-  }
-  const fx = makeWorkspace({ archived });
+// --- countArchiveTotal -------------------------------------------------------
+
+// UT-007
+test("countArchiveTotal: dir count over valid months, no task.json validation", () => {
+  const fx = makeWorkspace({
+    archived: {
+      "2026-08": {
+        "08-24-good": META("good"),
+        "08-25-corrupt": null, // broken, still COUNTED (gating semantics)
+      },
+      "2026-07": {
+        "07-10-a": null, // no task.json, counted
+        "07-11-b": null, // counted
+      },
+      backup: { xx: META("hidden") }, // non-month dir → ignored entirely
+    },
+  });
   try {
-    const out = listArchivedTasks(fx.cwd);
-    assert.equal(out.length, 12);
-    assert.equal(out[0].month, "2025-12"); // newest kept
-    assert.equal(out[11].month, "2025-01");
-    assert.equal(out.find((g) => g.month === "2024-12"), undefined);
+    // 1 + 1 + 2 = 4 — deliberately ≠ listArchivedTasks' verified total of 1
+    assert.equal(countArchiveTotal(fx.cwd), 4);
   } finally {
     fx.cleanup();
   }
+  const none = makeWorkspace({});
+  try {
+    assert.equal(countArchiveTotal(none.cwd), 0);
+  } finally {
+    none.cleanup();
+  }
 });
 
-// --- resolveActiveTask: archive reachability ---------------------------------
+// --- parseArchiveQuery -------------------------------------------------------
+
+// UT-008
+test("parseArchiveQuery: explicit params pass through, missing default to 10/0", () => {
+  const explicit = parseArchiveQuery(new URLSearchParams("cwd=/tmp/x&limit=25&offset=30"));
+  assert.deepEqual(explicit, { cwd: "/tmp/x", limit: 25, offset: 30 });
+  const defaults = parseArchiveQuery(new URLSearchParams("cwd=/tmp/x"));
+  assert.deepEqual(defaults, { cwd: "/tmp/x", limit: 10, offset: 0 });
+});
+
+// UT-009
+test("parseArchiveQuery: numeric clamping and non-numeric fallback", () => {
+  const q = (s) => parseArchiveQuery(new URLSearchParams(`cwd=/tmp/x&${s}`));
+  assert.equal(q("limit=0").limit, 1); // lower bound
+  assert.equal(q("limit=500").limit, 100); // upper bound
+  assert.equal(q("limit=abc").limit, 10); // non-numeric → default
+  assert.equal(q("offset=-5").offset, 0);
+  assert.equal(q("offset=6000").offset, 5000);
+  assert.equal(q("offset=2.9").offset, 2); // fraction floors
+});
+
+// UT-010
+test("parseArchiveQuery: non-absolute or missing cwd → 400 with exact message", () => {
+  assert.throws(
+    () => parseArchiveQuery(new URLSearchParams("cwd=relative/path")),
+    (err) => err instanceof StatusQueryError && err.statusCode === 400 &&
+      err.message === "cwd must be an absolute path",
+  );
+  assert.throws(
+    () => parseArchiveQuery(new URLSearchParams("")),
+    (err) => err instanceof StatusQueryError && err.statusCode === 400,
+  );
+});
+
+// --- resolveActiveTask: archive reachability (UNCHANGED behavior) ------------
 
 test("manual taskId resolves an archived task by meta.id (view-only)", () => {
   const fx = makeWorkspace({

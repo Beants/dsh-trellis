@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "task": "08-26-archive-on-demand",
+  "ts": "2026-08-26T03:54:40Z",
+  "commands": {
+    "unit": {
+      "command": "node --test \"test/unit/*.test.mjs\"",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 185
+    },
+    "api": {
+      "command": "node --test \"test/api/*.test.mjs\"",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 308
+    }
+  },
+  "evidence_plan": {
+    "sha256": "08f54f8bc5db3856d4e513d864568e1d582c1adff9ddd0e877858b54d00f0bd7"
+  },
+  "plan_sha256": "08f54f8bc5db3856d4e513d864568e1d582c1adff9ddd0e877858b54d00f0bd7"
+}

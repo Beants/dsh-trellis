@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "mode": "required",
+  "commands": [
+    {"id": "unit", "command": "node --test \"test/unit/*.test.mjs\""},
+    {"id": "api", "command": "node --test \"test/api/*.test.mjs\""}
+  ]
+}

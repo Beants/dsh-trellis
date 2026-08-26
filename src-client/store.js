@@ -76,6 +76,39 @@ export function refreshNow() {
   fetchOnce();
 }
 
+/**
+ * On-demand archive page fetch (GET /trellis-card/api/archive) — the picker's
+ *「加载归档…」/「再加载 10 条」entries call this. Deliberately NOT part of the
+ * shared poller store: the archive listing left the 5s payload (08-26
+ * archive-on-demand) and the picker's archive state is component-local, so a
+ * refresh resets it to「未加载」by design. Throws on any failure so the
+ * caller's state machine can surface a retry entry; shape-checked payload
+ * (groups must be an array) so a corrupt 200 never renders garbage.
+ *
+ * @returns {Promise<{total:number, limit:number, offset:number, groups:{month:string, tasks:{id:string,status:string|null}[]}[]}>}
+ */
+export async function fetchArchivePage({ cwd, limit = 10, offset = 0 }) {
+  const params = new URLSearchParams({
+    cwd,
+    limit: String(limit),
+    offset: String(offset),
+  });
+  const res = await fetch(`/trellis-card/api/archive?${params.toString()}`, {
+    headers: { accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`status ${res.status}`);
+  const payload = await res.json();
+  if (
+    payload == null ||
+    typeof payload !== "object" ||
+    !Array.isArray(payload.groups) ||
+    typeof payload.total !== "number"
+  ) {
+    throw new Error("bad archive payload");
+  }
+  return payload;
+}
+
 // In-flight guard: prevents button-spam + poller concurrency races.
 // A second fetchOnce while one is already running is a silent no-op (AC13).
 let inFlight = false;

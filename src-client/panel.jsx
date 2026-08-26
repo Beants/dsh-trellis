@@ -12,7 +12,7 @@
  */
 import React from "react";
 import { useStore, useSessionFacts, usePolling } from "./hooks.js";
-import { setTaskId, refreshNow } from "./store.js";
+import { setTaskId, refreshNow, fetchArchivePage } from "./store.js";
 import { RADIUS, SPACE, FONT, tc, statusTint, ensureStyles } from "./theme.js";
 
 // ---------------------------------------------------------------------------
@@ -136,32 +136,123 @@ function EmptyState({ children }) {
 /**
  * Task picker — borderless "title-style" select (.tc-titleselect): the task
  * id IS the display, styled like the card heading it sits beside. Lists
- * un-archived tasks, then archived tasks as per-month <optgroup> history
- * (collapsed by the browser's native select). value = current task id.
- * onChange persists to sessionStorage via the store and triggers an
- * immediate fetch so the pill + panel update within the click (not after
- * the 5 s poll).
+ * un-archived tasks; the archived history loads ON DEMAND (08-26
+ * archive-on-demand): the 5s payload only carries `archiveTotal` (a dir
+ * count) to gate the「加载归档…」entry, and the listing itself comes from
+ * GET /api/archive in 10-entry pages («再加载 10 条» sentinel at the bottom).
+ * value = current task id. onChange persists to sessionStorage via the store
+ * and triggers an immediate fetch so the pill + panel update within the
+ * click (not after the 5 s poll); sentinel entries (archive load/more) run
+ * the archive fetch instead and never switch tasks — the controlled select
+ * snaps its display back to the current task id on the state re-render.
  *
- * When the current task id is in neither list (stale manual pick after a
- * delete), a disabled placeholder keeps the select honest rather than
- * silently switching to the first option.
+ * Cold-start stance: when the current task is an archived one the host marks
+ * `task.source === "manual-archive"`; if its option isn't loaded yet, an
+ * ENABLED `<id> · 归档` placeholder keeps the read-only history view honest
+ * (re-selectable, not the stale「已不在清单」row). Any other id that appears
+ * in neither list keeps the legacy disabled stale placeholder.
  */
-function TaskPicker({ sessionId, tasks, archive, currentTaskId }) {
+
+/** Sentinel option values. Contain ":" — outside the SAFE_TASK_ID charset the
+ * host enforces for task ids, so a real option can never collide (compared
+ * with === in onChange, never by prefix). */
+const ARCHIVE_LOAD_SENTINEL = "archive:load";
+const ARCHIVE_MORE_SENTINEL = "archive:more";
+const ARCHIVE_PAGE_SIZE = 10;
+
+/** Merge a fetched page into the loaded month groups: new (older) months
+ * append at the end, same-month entries append behind the loaded ones, ids
+ * already present are deduped (offset windows can drift when tasks are
+ * archived mid-browse — dedupe keeps the list honest). */
+function mergeArchiveGroups(existing, incoming) {
+  const merged = existing.map((g) => ({ month: g.month, tasks: g.tasks.slice() }));
+  const byMonth = new Map(merged.map((g) => [g.month, g]));
+  for (const group of incoming) {
+    const hit = byMonth.get(group.month);
+    if (hit) {
+      const seen = new Set(hit.tasks.map((t) => t.id));
+      for (const t of group.tasks) if (!seen.has(t.id)) hit.tasks.push(t);
+    } else {
+      const fresh = { month: group.month, tasks: group.tasks.slice() };
+      merged.push(fresh);
+      byMonth.set(fresh.month, fresh);
+    }
+  }
+  return merged;
+}
+
+function TaskPicker({ sessionId, cwd, tasks, archiveTotal, currentTaskId, taskSource }) {
   const activeList = tasks ?? [];
-  const archiveList = archive ?? [];
-  if (activeList.length === 0 && archiveList.length === 0) return null;
+  const totalHint = archiveTotal ?? 0;
+  // Component-local by design (refresh → 未加载): idle → (load) → ready,
+  // ready → (more) → ready. `error` relabels the CURRENT entry as a retry —
+  // a failed fetch never drops already-loaded groups; `busy` is the
+  // in-flight guard against concurrent requests.
+  const [arc, setArc] = React.useState({
+    status: "idle",
+    groups: [],
+    loaded: 0,
+    total: 0,
+    busy: false,
+    error: false,
+  });
+
+  const runArchiveFetch = (offset, isMore) => {
+    if (!cwd || arc.busy) return;
+    setArc((s) => ({ ...s, busy: true, error: false }));
+    fetchArchivePage({ cwd, limit: ARCHIVE_PAGE_SIZE, offset })
+      .then((payload) => {
+        setArc((s) => {
+          if (isMore) {
+            const added = payload.groups.reduce((n, g) => n + g.tasks.length, 0);
+            return {
+              status: "ready",
+              groups: mergeArchiveGroups(s.groups, payload.groups),
+              loaded: Math.min(s.loaded + added, payload.total),
+              total: payload.total,
+              busy: false,
+              error: false,
+            };
+          }
+          return {
+            status: "ready",
+            groups: payload.groups,
+            loaded: payload.groups.reduce((n, g) => n + g.tasks.length, 0),
+            total: payload.total,
+            busy: false,
+            error: false,
+          };
+        });
+      })
+      .catch(() => {
+        setArc((s) => ({ ...s, busy: false, error: true }));
+      });
+  };
+
+  if (activeList.length === 0 && totalHint === 0 && arc.status !== "ready") return null;
   const inList =
     activeList.some((t) => t.id === currentTaskId) ||
-    archiveList.some((g) => g.tasks.some((t) => t.id === currentTaskId));
+    arc.groups.some((g) => g.tasks.some((t) => t.id === currentTaskId));
   const options = [];
   if (!inList && currentTaskId) {
-    options.push(
-      React.createElement(
-        "option",
-        { key: "__stale", value: currentTaskId, disabled: true },
-        `${currentTaskId}（已不在清单）`,
-      ),
-    );
+    if (taskSource === "manual-archive") {
+      // cold-start (or beyond-window) archived selection: enabled, honest
+      options.push(
+        React.createElement(
+          "option",
+          { key: "__archived-current", value: currentTaskId },
+          `${currentTaskId} · 归档`,
+        ),
+      );
+    } else {
+      options.push(
+        React.createElement(
+          "option",
+          { key: "__stale", value: currentTaskId, disabled: true },
+          `${currentTaskId}（已不在清单）`,
+        ),
+      );
+    }
   }
   for (const t of activeList) {
     const statusLabel = TASK_STATUS[t.status]?.label ?? t.status;
@@ -173,34 +264,75 @@ function TaskPicker({ sessionId, tasks, archive, currentTaskId }) {
       ),
     );
   }
-  // Archived history: one <optgroup> per month (newest month first — the
-  // payload already sorts). Native optgroup = free collapsing, zero deps.
-  for (const group of archiveList) {
-    const children = [];
-    for (const t of group.tasks) {
-      const statusLabel = TASK_STATUS[t.status]?.label ?? t.status;
-      children.push(
+  // Archive section. Loaded state: per-month <optgroup> history (payload
+  // order is months desc, dirnames desc within a month — same contract as
+  // before) + progress disclosure; idle state: the on-demand entry gated by
+  // archiveTotal. Native optgroup = free collapsing, zero deps.
+  if (arc.status === "ready") {
+    if (arc.total === 0) {
+      // archiveTotal>0 but nothing valid survived validation — honest empty
+      options.push(
         React.createElement(
           "option",
-          { key: t.id, value: t.id },
-          `${t.id}${statusLabel ? ` · ${statusLabel}` : ""}`,
+          { key: "__archive-empty", value: "", disabled: true },
+          "无归档任务",
         ),
       );
+    } else {
+      for (const group of arc.groups) {
+        const children = [];
+        for (const t of group.tasks) {
+          const statusLabel = TASK_STATUS[t.status]?.label ?? t.status;
+          children.push(
+            React.createElement(
+              "option",
+              { key: t.id, value: t.id },
+              `${t.id}${statusLabel ? ` · ${statusLabel}` : ""}`,
+            ),
+          );
+        }
+        options.push(
+          React.createElement(
+            "optgroup",
+            { key: `g-${group.month}`, label: `归档 · ${group.month}` },
+            children,
+          ),
+        );
+      }
+      if (arc.loaded < arc.total) {
+        const label = arc.busy
+          ? "加载中…"
+          : arc.error
+            ? "加载失败，点击重试"
+            : `再加载 ${ARCHIVE_PAGE_SIZE} 条（已加载 ${arc.loaded}/${arc.total}）`;
+        options.push(
+          React.createElement(
+            "option",
+            { key: "__archive-more", value: ARCHIVE_MORE_SENTINEL, disabled: arc.busy },
+            label,
+          ),
+        );
+      } else {
+        options.push(
+          React.createElement(
+            "option",
+            { key: "__archive-done", value: "", disabled: true },
+            `已加载全部 ${arc.total} 条`,
+          ),
+        );
+      }
     }
-    if (group.truncatedCount > 0) {
-      children.push(
-        React.createElement(
-          "option",
-          { key: `__more-${group.month}`, value: "", disabled: true },
-          `…另有 ${group.truncatedCount} 个`,
-        ),
-      );
-    }
+  } else if (totalHint > 0) {
+    const label = arc.busy
+      ? "加载中…"
+      : arc.error
+        ? "加载失败，点击重试"
+        : "加载归档…";
     options.push(
       React.createElement(
-        "optgroup",
-        { key: `g-${group.month}`, label: `归档 · ${group.month}` },
-        children,
+        "option",
+        { key: "__archive-load", value: ARCHIVE_LOAD_SENTINEL, disabled: arc.busy },
+        label,
       ),
     );
   }
@@ -214,6 +346,16 @@ function TaskPicker({ sessionId, tasks, archive, currentTaskId }) {
         value: currentTaskId ?? "",
         onChange: (e) => {
           const value = e.target.value;
+          // sentinels drive the archive fetch, never a task switch — the
+          // controlled value re-render snaps the display back
+          if (value === ARCHIVE_LOAD_SENTINEL) {
+            runArchiveFetch(0, false);
+            return;
+          }
+          if (value === ARCHIVE_MORE_SENTINEL) {
+            runArchiveFetch(arc.loaded, true);
+            return;
+          }
           setTaskId(sessionId, value || null);
           refreshNow();
         },
@@ -1771,9 +1913,11 @@ export function WorkflowPanel(props) {
         ),
         React.createElement(TaskPicker, {
           sessionId,
+          cwd,
           tasks: data.tasks ?? [],
-          archive: data.archive ?? [],
+          archiveTotal: data.archiveTotal ?? 0,
           currentTaskId: null,
+          taskSource: null,
         }),
       ),
     );
@@ -1859,9 +2003,11 @@ export function WorkflowPanel(props) {
           }),
           React.createElement(TaskPicker, {
             sessionId,
+            cwd,
             tasks: data.tasks ?? [],
-            archive: data.archive ?? [],
+            archiveTotal: data.archiveTotal ?? 0,
             currentTaskId: data.task.id,
+            taskSource: data.task.source,
           }),
           taskStatus
             ? React.createElement(
