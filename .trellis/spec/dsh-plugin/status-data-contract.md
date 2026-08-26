@@ -334,11 +334,10 @@ if (segmentIds(segments) ≠ segmentIds(map)) attention.push(drift);
 countArchiveTotal(cwd) → number          // 合法月目录下子目录计数和，0 次文件读
 listArchivedTasks(cwd, {limit=10, offset=0}) →
   { total /* 验证后条目总数 */, groups: [{month, tasks:[{id,status,at}]}] }
-  // at = 任务目录 mtime 的 ISO 串（stat 失败 → null）——条目的展示时间戳
-  // 来源（task.json createdAt/completedAt 只有日期无时分）。仅展示元数据，
-  // 排序键仍是 dirname；同日条目的 at 与列表顺序偶发不同序是已知装饰性取舍。
-  // 浏览器渲染本地时区 MM-DD HH:mm（替代恒为 completed 的状态后缀）；
-  // at null 回落 `${id} · 状态` 旧标签。
+  // at = 任务目录 mtime 的 ISO 串（stat 失败 → null）——条目唯一的时分来源
+  // （task.json createdAt/completedAt 只有日期），既是展示时间戳也是排序键
+  // （display=sort 不变量）。浏览器渲染本地时区「D日 HH:mm」（月份省略——
+  // 组头「归档 · yyyy-mm」已带）；at null 回落 `${id} · 状态` 旧标签。
 
 // lib/status-route.js
 parseArchiveQuery(searchParams) → { cwd, limit, offset }   // limit∈[1,100] 默认10
@@ -357,11 +356,17 @@ GET /trellis-card/api/archive?cwd=&limit=&offset=
   ——损坏 task.json 的目录也计入，只做「加载归档…」入口显隐门控；`total`
   （/api/archive 响应）是逐条读 task.json 验证后的总数——翻页终态
   「已加载全部 M 条」依赖它。坏目录项目里 total < archiveTotal 是预期。
-- **月目录形状与排序键冻结**：`archive/<yyyy-mm>/<task>/`（`ARCHIVE_MONTH` 正则）；
-  月目录名倒序、月内**目录名**（非 meta.id）倒序 = 新→旧；id 命名空间与
-  listActiveTasks 一致（`meta.id || basename`）。分页窗口 = 展平序上
+- **月目录形状与排序键**：`archive/<yyyy-mm>/<task>/`（`ARCHIVE_MONTH` 正则）；
+  月目录名倒序；月内排序键 = `at`（目录 mtime）倒序，dirname 倒序仅作平局
+  tiebreak 与 `at` 缺失回退，**meta.id 永不作键**（无日期，历史事故）。
+  **展示=排序不变量（2026-08-26 用户否决旧 dirname 契约）**：一旦展示
+  分钟级时间戳，dirname（天级）排序就暴露非单调时间，被读作「未排序」
+  ——展示的时间戳必须就是排序键。mtime 可被 touch，接受：touch 只会
+  重排，不破坏语义。id 命名空间与 listActiveTasks 一致
+  （`meta.id || basename`）。分页窗口 = 展平序上
   `[offset, offset+limit)` 切片后按月重组；offset ≥ total → `groups: []`、
-  total 照常。
+  total 照常。测试夹具必须显式钉 mtime（utimesSync）——创建顺序的毫秒
+  漂移会让 at-desc 断言抖动。
 - **全量枚举只在按需调用发生**：total 必须 = 验证后总数，故无惰性停扫；成本
   = 归档总数次文件读，仅出现在用户显式点击时（轮询侧 0 次文件读）。旧
   ARCHIVE_MAX_MONTHS/ARCHIVE_MAX_PER_MONTH/truncatedCount 已删除——由

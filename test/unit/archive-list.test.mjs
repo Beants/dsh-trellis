@@ -5,7 +5,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -50,18 +50,37 @@ function makeWorkspace({ tasks = {}, archived = {} } = {}) {
 
 const META = (id, status = "completed") => ({ id, status });
 
-/** 12-entry fixture: 2026-08 has 08-31-t1…08-01-t7, 2026-07 has 07-30-t8…07-02-t12. */
+/**
+ * Pin dir mtimes so fixtures are deterministic under the at-desc sort —
+ * fixture CREATION order would otherwise leak ms-level mtime drift and make
+ * order assertions flaky. `names` are given newest-first; each subsequent
+ * name is 1h older.
+ */
+function pinDirMtimes(cwd, month, names, latestMs = Date.parse("2026-08-26T12:00:00Z")) {
+  names.forEach((name, i) => {
+    const d = new Date(latestMs - i * 3600_000);
+    utimesSync(path.join(cwd, ".trellis", "tasks", "archive", month, name), d, d);
+  });
+}
+
+/** 12-entry fixture: 2026-08 has t1…t7, 2026-07 has t8…t12 (t1 newest). */
 function makePagedWorkspace() {
-  const archived = { "2026-08": {}, "2026-07": {} };
+  const aug = [];
+  const jul = [];
   for (let i = 1; i <= 7; i += 1) {
-    archived["2026-08"][`08-${String(31 - (i - 1) * 5).padStart(2, "0")}-t${i}`] =
-      META(`t${String(i).padStart(2, "0")}`);
+    aug.push(`08-${String(31 - (i - 1) * 5).padStart(2, "0")}-t${i}`);
   }
   for (let i = 8; i <= 12; i += 1) {
-    archived["2026-07"][`07-${String(30 - (i - 8) * 7).padStart(2, "0")}-t${i}`] =
-      META(`t${String(i).padStart(2, "0")}`);
+    jul.push(`07-${String(30 - (i - 8) * 7).padStart(2, "0")}-t${i}`);
   }
-  return makeWorkspace({ archived });
+  const toEntries = (names, from) =>
+    Object.fromEntries(names.map((n, k) => [n, META(`t${String(from + k).padStart(2, "0")}`)]));
+  const fx = makeWorkspace({
+    archived: { "2026-08": toEntries(aug, 1), "2026-07": toEntries(jul, 8) },
+  });
+  pinDirMtimes(fx.cwd, "2026-08", aug);
+  pinDirMtimes(fx.cwd, "2026-07", jul);
+  return fx;
 }
 
 const flatten = (groups) => groups.flatMap((g) => g.tasks.map((t) => t.id));
@@ -137,22 +156,36 @@ test("offset ≥ total yields an empty window but keeps total", () => {
 });
 
 // UT-005
-test("within a month the sort key is the dir name, not meta.id", () => {
+test("within a month the sort key is at(mtime) desc; dirname is the tiebreak, id never", () => {
   const fx = makeWorkspace({
     archived: {
       "2026-08": {
         "08-01-alpha": META("zebra"),
         "08-02-beta": META("alpha"),
         "08-03-gamma": META("mid"),
+        "08-10-tie-b": META("tie-b"),
+        "08-11-tie-a": META("tie-a"),
       },
     },
   });
   try {
+    const base = Date.parse("2026-08-26T12:00:00Z");
+    const pin = (name, ms) => {
+      const d = new Date(ms);
+      utimesSync(path.join(fx.cwd, ".trellis", "tasks", "archive", "2026-08", name), d, d);
+    };
+    // newest mtime on the OLDEST dirname — mtime must win over dirname AND id
+    pin("08-01-alpha", base + 3 * 3600_000);
+    pin("08-02-beta", base + 2 * 3600_000);
+    pin("08-03-gamma", base + 1 * 3600_000);
+    pin("08-10-tie-b", base); // equal mtimes → dirname desc within the tie
+    pin("08-11-tie-a", base);
     const { groups } = listArchivedTasks(fx.cwd, { limit: 10, offset: 0 });
-    // dirname desc (08-03/08-02/08-01), NOT id lexicographic (alpha/mid/zebra)
+    // mtime desc: NOT dirname desc [mid,alpha,zebra,…], NOT id asc [alpha,mid,zebra,…];
+    // tie pair lands after the strictly-newer rows, dirname desc inside it
     assert.deepEqual(
       groups[0].tasks.map((t) => t.id),
-      ["mid", "alpha", "zebra"],
+      ["zebra", "alpha", "mid", "tie-a", "tie-b"],
     );
   } finally {
     fx.cleanup();

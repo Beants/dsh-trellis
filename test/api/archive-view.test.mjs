@@ -6,7 +6,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { computeStatus, createStatusRouteHandler } from "../../lib/status-route.js";
@@ -42,22 +42,29 @@ function makeProject() {
   return cwd;
 }
 
-/** 12-task archive fixture spread over two months (see unit UT-001 for shape). */
+/** 12-task archive fixture spread over two months (see unit UT-001 for shape).
+ * Dir mtimes are PINNED (t1 newest, 1h steps) — the at-desc sort would
+ * otherwise see creation-order mtime drift and make paging flaky. */
 function makePagedProject() {
   const cwd = makeProject();
   const root = path.join(cwd, ".trellis");
   rmSync(path.join(root, "tasks", "archive"), { recursive: true, force: true });
-  for (let i = 1; i <= 7; i += 1) {
-    const dir = path.join(root, "tasks", "archive", "2026-08", `08-${String(31 - (i - 1) * 5).padStart(2, "0")}-t${i}`);
+  const base = Date.parse("2026-08-26T12:00:00Z");
+  let k = 0;
+  const make = (month, name, id) => {
+    const dir = path.join(root, "tasks", "archive", month, name);
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, "task.json"),
-      JSON.stringify({ id: `t${String(i).padStart(2, "0")}`, status: "completed" }));
+      JSON.stringify({ id, status: "completed" }));
+    const d = new Date(base - k * 3600_000);
+    k += 1;
+    utimesSync(dir, d, d);
+  };
+  for (let i = 1; i <= 7; i += 1) {
+    make("2026-08", `08-${String(31 - (i - 1) * 5).padStart(2, "0")}-t${i}`, `t${String(i).padStart(2, "0")}`);
   }
   for (let i = 8; i <= 12; i += 1) {
-    const dir = path.join(root, "tasks", "archive", "2026-07", `07-${String(30 - (i - 8) * 7).padStart(2, "0")}-t${i}`);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, "task.json"),
-      JSON.stringify({ id: `t${String(i).padStart(2, "0")}`, status: "completed" }));
+    make("2026-07", `07-${String(30 - (i - 8) * 7).padStart(2, "0")}-t${i}`, `t${String(i).padStart(2, "0")}`);
   }
   return cwd;
 }

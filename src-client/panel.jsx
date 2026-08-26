@@ -299,13 +299,14 @@ function TaskPicker({ sessionId, cwd, tasks, archiveTotal, currentTaskId, taskSo
         const children = [];
         for (const t of group.tasks) {
           // Archived entries carry `at` (task-dir mtime ISO, host-side).
-          // Render a local MM-DD HH:mm stamp instead of the status suffix —
-          // `task.py archive` always writes status "completed", so 已完成
-          // carries zero information; the stamp disambiguates same-day
-          // tasks. No/invalid `at` → legacy `${id} · status` label.
+          // Stamp = day + local HH:mm, month omitted — the optgroup header
+          // (归档 · yyyy-mm) already carries it and same-month rows would
+          // repeat it wholesale. The always-completed status suffix is
+          // dropped (task.py archive hard-writes completed). No/invalid
+          // `at` → legacy `${id} · status` label.
           const d = parseLocal(t.at);
           const stamp = d
-            ? `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+            ? `${d.getDate()}日 ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
             : null;
           const statusLabel = TASK_STATUS[t.status]?.label ?? t.status;
           children.push(
