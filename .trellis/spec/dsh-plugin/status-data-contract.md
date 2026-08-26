@@ -430,3 +430,46 @@ payload.archiveTotal = countArchiveTotal(cwd);        // readdir 计数，0 次�
 // 用户点击「加载归档…」：
 const { total, groups } = listArchivedTasks(cwd, { limit, offset });  // 仅此时枚举
 ```
+
+## Scenario: lifecycle 事件顶层专有字段归一（parser 单一归一点）
+
+> 2026-08-26 由「⚠ 代码评审 未通过 ↳ Plan review: APPROVED」自相矛盾卡片沉淀：
+> `lifecycle_log.py` 按 protocol 把 verdict/mode 写在**顶层**（lifecycle-events-
+> protocol.md：`data` 只是可选自由扩展字段），插件 `parseLifecycleEvents` 却只
+> 取 `data` 子对象——verdict 在解析时被丢弃，`evaluateChain` 读
+> `payload.verdict === undefined` 落入 fail 终支，APPROVED 渲染成失败。与
+> `prd_confirmed === true` 事故同类：**消费方对生产者形状的假设必须对齐
+> protocol 文档，而不是对齐「自己习惯喂的测试夹具形状」**——原 UT-018/028
+> 全部只喂 `data` 形状，规范形状零覆盖，回归静默漏网。
+
+### 1. Scope / Trigger
+
+任何消费 `lifecycle-events.jsonl` 的代码：`parseLifecycleEvents`（唯一 parser）、
+`evaluateChain` review 分支、`derivePhase` 的 finish 信号
+（`payload.toStatus`）、`buildActivity` 的兜底文案（`payload.verdict`）。
+
+### 2. Contracts
+
+- **parser 是唯一归一点**：协议顶层专有字段（`verdict` / `mode` / `node` /
+  `gate` / `fromStatus` / `toStatus`）hoist 进 `payload`；`data`（若为 object）
+  覆盖顶层值——data 里的 tag/verdict 更 specific，胜出。
+- **下游只读 `event.payload.*`**：evaluateChain / derivePhase / buildActivity
+  不得另行读原始顶层字段（防双实现漂移；新消费字段一律先加进 hoist 清单）。
+- **测试必须覆盖协议规范形状**（顶层字段、无 data）；只喂 `data` 形状的用例
+  不构成回归守卫。
+
+### 3. Validation & Error Matrix
+
+| 输入形状 | payload |
+|---|---|
+| 顶层 `verdict:"APPROVED"`，无 data | `{verdict:"APPROVED"}` → review 节点 pass |
+| 顶层 `verdict` + `data:{node:"x",verdict:"REJECTED"}` | data 全胜 → 节点 x 得 REJECTED，其他节点不消费该事件 |
+| 顶层 `fromStatus/toStatus` | hoist 进 payload（derivePhase finish 信号可用） |
+| 无任何专有字段且无 data | `{}`（与旧行为一致，不破坏既有事件） |
+
+### 4. Tests Required
+
+- UT-076：规范形状（顶层 verdict、无 data）→ code-review 节点 **pass**（本
+  事故的回归守卫）+ phase-transition 顶层字段 hoist。
+- UT-077：data 覆盖语义——tagged 节点消费 data verdict，untagged 节点不受
+  顶层字段污染（pending-required 而非假 pass）。

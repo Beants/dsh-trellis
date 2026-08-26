@@ -279,6 +279,78 @@ test("UT-028 verdict 协议枚举大小写与 not_applicable", () => {
   assert.equal(run("not_applicable"), "skipped");
 });
 
+test("UT-076 协议规范形状：顶层 verdict（无 data）必须被消费——APPROVED 不得落 fail", () => {
+  // canonical lifecycle_log.py shape per lifecycle-events-protocol.md:
+  // verdict/mode are TOP-LEVEL kind fields; `data` is an optional extension.
+  // The pre-fix parser kept only parsed.data → payload.verdict undefined →
+  // evaluateChain's terminal else → "fail" (the ⚠「代码评审 未通过」↳
+  // Plan review: APPROVED incident, 2026-08-26).
+  const lifecycle = parseLifecycleEvents(
+    JSON.stringify({
+      schema: 1,
+      ts: "2026-08-26T03:47:32Z",
+      task: "08-26-archive-on-demand",
+      kind: "review-verdict",
+      verdict: "APPROVED",
+      mode: "inline",
+      summary: "Plan review: APPROVED",
+    }),
+  );
+  assert.equal(lifecycle[0].payload.verdict, "APPROVED");
+  assert.equal(lifecycle[0].payload.mode, "inline");
+  const chain = evaluateChain({
+    cwd: "/nonexistent",
+    taskDir: "/nonexistent",
+    grade: "light",
+    diffFiles: [],
+    gateEvents: [],
+    lifecycleEvents: lifecycle,
+    nodes: [{ id: "code-review", label: "代码评审", kind: "review", require: "always" }],
+  });
+  assert.equal(chain[0].status, "pass");
+  assert.match(chain[0].output.summary, /Plan review: APPROVED/);
+  // phase-transition's top-level fromStatus/toStatus hoist too (derivePhase's
+  // finish signal reads payload.toStatus — same parser, same gap)
+  const transition = parseLifecycleEvents(
+    JSON.stringify({
+      schema: 1, ts: "2026-08-26T03:47:32Z", task: "t",
+      kind: "phase-transition", fromStatus: "planning", toStatus: "in_progress",
+    }),
+  );
+  assert.equal(transition[0].payload.fromStatus, "planning");
+  assert.equal(transition[0].payload.toStatus, "in_progress");
+});
+
+test("UT-077 data 覆盖顶层 hoist（更specific 的 data 胜出）", () => {
+  const lifecycle = parseLifecycleEvents(
+    JSON.stringify({
+      kind: "review-verdict",
+      ts: "t",
+      verdict: "APPROVED", // top-level says approved…
+      data: { node: "circle-review", verdict: "REJECTED" }, // …data tags a DIFFERENT node and rejects
+    }),
+  );
+  const chain = evaluateChain({
+    cwd: "/nonexistent",
+    taskDir: "/nonexistent",
+    grade: "light",
+    diffFiles: [],
+    gateEvents: [],
+    lifecycleEvents: lifecycle,
+    nodes: [
+      { id: "code-review", label: "代码评审", kind: "review", require: "always" },
+      { id: "circle-review", label: "Circle 审核", kind: "external", require: "always" },
+    ],
+  });
+  const byId = Object.fromEntries(chain.map((n) => [n.nodeId, n]));
+  // the tagged node consumes the data verdict; the untagged one does NOT
+  // consume this event at all (payload.node present → tagged matching)
+  assert.equal(byId["circle-review"].status, "fail");
+  // code-review node: event is tagged for circle-review → not its verdict →
+  // stays pending-required (not a false pass from the top-level field)
+  assert.equal(byId["code-review"].status, "pending-required");
+});
+
 test("UT-029 活动流合并三类事件（gate/lifecycle/产物落盘）新→旧", () => {
   const rows = buildActivity({
     gateEvents: [{ ts: "2026-08-24T10:00:00Z", status: "pass", gate: "unit", command: "", new_failures: 0, duration_ms: 500 }],
