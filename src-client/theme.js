@@ -136,6 +136,15 @@ export function ensureStyles() {
       // literals, and the tinted border/background/glyph shift together.
       ".tc-art-link{transition:filter .15s;}",
       ".tc-art-link:hover{filter:brightness(1.15);}",
+      // Detail rail (08-26-flowglass-borrow US-004): first-open slide-in.
+      // The parent mounts DetailRail with key={freshKey} that only changes
+      // on closed→open transitions, so the animation never replays on poll
+      // re-renders. Enhancement-only — the rail is fully visible without it.
+      ".tc-rail-in{animation:tc-rail-in .18s ease-out;}",
+      "@keyframes tc-rail-in{from{transform:translateX(14px);opacity:0;}to{transform:translateX(0);opacity:1;}}",
+      // LiveStrip running-entry spinner (US-006/IT-101 visual active state).
+      ".tc-spin{display:inline-block;animation:tc-spin 1s linear infinite;}",
+      "@keyframes tc-spin{to{transform:rotate(360deg);}}",
     ].join("\n");
     document.head.appendChild(style);
   } catch {

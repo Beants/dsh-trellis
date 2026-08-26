@@ -277,8 +277,11 @@ test("IT-003 bundle contract: wrapper shape, inject declarations, settings tab p
   assert.match(lines[2], /factory: \(require\) => \{/);
   assert.ok(bundle.includes("return module.exports;"), "footer returns module.exports");
 
-  // the settings tab actually shipped: service binding + slot registration
+  // the settings section actually shipped: service binding + slot registration
+  // (moved 2026-08-26 from settings.plugins.tab → settings.section: top-level
+  // left-nav entry, same slot as general/plugins/agent-presets)
   assert.ok(bundle.includes("settingsScope"), "settingsScope service consumed");
-  assert.ok(bundle.includes("settings.plugins.tab"), "settings tab slot registered");
-  assert.ok(bundle.includes("dsh-trellis"), "namespace/tab id present");
+  assert.ok(bundle.includes("settings.section"), "settings section slot registered");
+  assert.ok(!bundle.includes("settings.plugins.tab"), "old plugins-tab slot fully removed");
+  assert.ok(bundle.includes("dsh-trellis"), "namespace/section id present");
 });

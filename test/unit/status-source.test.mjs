@@ -1,9 +1,14 @@
 /**
  * Unit tests for lib/status-source.js — pure functions, no IO beyond
  * in-memory strings. Maps to task test-plan-unit.md UT-001…UT-026.
+ * (UT-017…019 below need real evidence mtimes and use tmpdir fixtures —
+ * same shape as status-source-fs.test.mjs's UT-021.)
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import {
   parseGateResultJsonl,
   summarizeGates,
@@ -15,6 +20,8 @@ import {
   loadGatesNodes,
   evaluateChain,
   buildActivity,
+  derivePhase,
+  synthesizeAttention,
 } from "../../lib/status-source.js";
 
 const gate = (over = {}) => ({
@@ -368,4 +375,103 @@ test("UT-029 活动流合并三类事件（gate/lifecycle/产物落盘）新→�
     "2026-08-24T08:30:00Z",
   ]);
   assert.match(rows[0].text, /prd\.md/);
+});
+
+// --- S9 stalled 判活精化（08-26-flowglass-borrow，UT-017…019）--------------------
+// unresolvedFailure + minutesIdle ≥ stallMinutes 的任务态 × agentStatus 三态。
+
+/** Stalled-shape tmpdir fixture: stale evidence mtimes + one failing gate. */
+function stalledFixture() {
+  const cwd = mkdtempSync(path.join(tmpdir(), "tsc-stall-"));
+  const taskDir = path.join(cwd, ".trellis", "tasks", "t");
+  mkdirSync(path.join(taskDir, "baseline"), { recursive: true });
+  const stale = new Date(Date.now() - 20 * 60000);
+  writeFileSync(path.join(taskDir, "baseline", "before.json"), "{}");
+  utimesSync(path.join(taskDir, "baseline", "before.json"), stale, stale);
+  const failEvents = [
+    {
+      ts: "2026-08-26T10:00:00Z",
+      phase: "check",
+      status: "fail",
+      gate: "unit",
+      command: "",
+      hard: false,
+      summary: "",
+      evidence: [],
+      new_failures: 1,
+      duration_ms: 0,
+      schema: 1,
+      task: "",
+    },
+  ];
+  const base = {
+    cwd,
+    task: { id: "t", dir: taskDir, status: "in_progress" },
+    grade: "light",
+    gateEvents: failEvents,
+    lifecycleEvents: [],
+    stallMinutes: 15,
+  };
+  return { base, cleanup: () => rmSync(cwd, { recursive: true, force: true }) };
+}
+
+/** derivePhase + synthesizeAttention for one agentStatus value. */
+function stalledRun(base, agentStatus) {
+  const phase = derivePhase({ ...base, agentStatus });
+  const attention = synthesizeAttention({
+    taskMeta: { dir: base.task.dir, status: base.task.status, prdConfirmed: true, rollbacks: null },
+    baseline: null,
+    gateEvents: base.gateEvents,
+    phase,
+    chain: [],
+    circuitBreakerThreshold: 3,
+    latestGateTs: null,
+  });
+  return { phase, attention };
+}
+
+test("UT-017 running 抑制 stalled，产出 info 级 agent-running 条目", () => {
+  const fx = stalledFixture();
+  try {
+    const { phase, attention } = stalledRun(fx.base, "running");
+    assert.equal(phase.stalled, false);
+    assert.equal(phase.agentRunningIdleMinutes, 20);
+    const item = attention.find((a) => a.kind === "agent-running");
+    assert.ok(item, "agent-running info item should be present");
+    assert.equal(item.severity, "info");
+    assert.match(item.title, /agent 运行中 · 20 分钟无文件产出/);
+    assert.ok(!attention.some((a) => a.kind === "stalled"), "stalled warning must be suppressed");
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("UT-018 idle 维持 stalled，无 agent-running 条目", () => {
+  const fx = stalledFixture();
+  try {
+    const { phase, attention } = stalledRun(fx.base, "idle");
+    assert.equal(phase.stalled, true);
+    assert.equal(phase.agentRunningIdleMinutes, null);
+    assert.ok(attention.some((a) => a.kind === "stalled"));
+    assert.ok(!attention.some((a) => a.kind === "agent-running"));
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("UT-019 缺省（undefined=服务不可用）行为与改动前完全一致", () => {
+  const fx = stalledFixture();
+  try {
+    const { phase, attention } = stalledRun(fx.base, undefined);
+    assert.equal(phase.stalled, true); // legacy pure time threshold
+    assert.equal(phase.agentRunningIdleMinutes, null);
+    assert.ok(attention.some((a) => a.kind === "stalled"));
+    assert.ok(!attention.some((a) => a.kind === "agent-running"));
+    // agentStatus=null (agents service known-missing) behaves the same
+    const nullRun = stalledRun(fx.base, null);
+    assert.equal(nullRun.phase.stalled, true);
+    assert.ok(!nullRun.attention.some((a) => a.kind === "agent-running"));
+  } finally {
+    fx.cleanup();
+  }
 });

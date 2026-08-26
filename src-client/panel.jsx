@@ -14,6 +14,10 @@ import React from "react";
 import { useStore, useSessionFacts, usePolling } from "./hooks.js";
 import { setTaskId, refreshNow, fetchArchivePage } from "./store.js";
 import { RADIUS, SPACE, FONT, tc, statusTint, ensureStyles } from "./theme.js";
+import { LiveStrip } from "./live-strip.jsx";
+import { DetailRail } from "./detail-rail.jsx";
+import { buildResumeDraft } from "./draft.js";
+import { copyText } from "./rail-utils.js";
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -940,7 +944,7 @@ function StepRow({ s }) {
  * the page's only emphasis point: 2px top bar + soft ring; done cards stay
  * quiet, future cards dimmest but fully visible.
  */
-function PhaseCard({ p, cwd, taskDir, taskId, workspaces }) {
+function PhaseCard({ p, cwd, taskDir, taskId, workspaces, onPreviewArtifact }) {
   const isCurrent = p.state === "current";
   const isMissing = p.state === "missing";
   const emphasized = isCurrent || isMissing;
@@ -1078,6 +1082,47 @@ function PhaseCard({ p, cwd, taskDir, taskId, workspaces }) {
                 flex: "none",
               },
             });
+            // 产物预览入口 (US-005, 08-26-flowglass-borrow): present artifacts
+            // additionally carry a 预览 mini-button opening the detail rail's
+            // artifact slot (official MarkdownText render + 原文 toggle + copy
+            // of the raw source). Non-present artifacts get no preview.
+            const previewBtn =
+              a.present && onPreviewArtifact
+                ? React.createElement(
+                    "button",
+                    {
+                      type: "button",
+                      title: `${a.name} · 在侧栏预览（Markdown 渲染 / 原文切换）`,
+                      onClick: () => onPreviewArtifact(a.name),
+                      style: {
+                        fontFamily: MONO_STACK,
+                        fontSize: 9.5,
+                        lineHeight: "16px",
+                        height: 16,
+                        color: tc.text3,
+                        background: "transparent",
+                        border: `1px solid ${tc.hairline}`,
+                        borderRadius: RADIUS.pill,
+                        padding: "0 5px",
+                        cursor: "pointer",
+                        flex: "none",
+                      },
+                    },
+                    "预览",
+                  )
+                : null;
+            const withPreview = (element) =>
+              previewBtn
+                ? React.createElement(
+                    "span",
+                    {
+                      key: a.name,
+                      style: { display: "inline-flex", alignItems: "center", gap: 4, flex: "none" },
+                    },
+                    element,
+                    previewBtn,
+                  )
+                : element;
             // 产物直开 (R12 直开二次升级): present artifacts open in the
             // user's OS-default editor via DSH's NATIVE channel — the same
             // openFile → workspaces.openPath → host.openPath RPC → `open`
@@ -1093,7 +1138,7 @@ function PhaseCard({ p, cwd, taskDir, taskId, workspaces }) {
                   ? workspaces.openPath
                   : null;
               if (openPath) {
-                return React.createElement(
+                return withPreview(React.createElement(
                   "button",
                   {
                     key: a.name,
@@ -1112,11 +1157,11 @@ function PhaseCard({ p, cwd, taskDir, taskId, workspaces }) {
                   },
                   dot,
                   artDisplayName(a.name),
-                );
+                ));
               }
               // fallback: no workspaces service (or API drift) → round-7
               // text link to the host-side read-only endpoint
-              return React.createElement(
+              return withPreview(React.createElement(
                 "a",
                 {
                   key: a.name,
@@ -1129,7 +1174,7 @@ function PhaseCard({ p, cwd, taskDir, taskId, workspaces }) {
                 },
                 dot,
                 artDisplayName(a.name),
-              );
+              ));
             }
             return React.createElement(
               "span",
@@ -1152,7 +1197,7 @@ function PhaseCard({ p, cwd, taskDir, taskId, workspaces }) {
  * <720px single-column fallback lives in theme.js's .tc-phase-cols media
  * query (media queries cannot be expressed inline).
  */
-function PhaseCards({ phases, cwd, taskDir, taskId, workspaces }) {
+function PhaseCards({ phases, cwd, taskDir, taskId, workspaces, onPreviewArtifact }) {
   return React.createElement(
     "div",
     {
@@ -1164,119 +1209,82 @@ function PhaseCards({ phases, cwd, taskDir, taskId, workspaces }) {
       },
     },
     phases.map((p) =>
-      React.createElement(PhaseCard, { key: p.id, p, cwd, taskDir, taskId, workspaces }),
+      React.createElement(PhaseCard, {
+        key: p.id,
+        p,
+        cwd,
+        taskDir,
+        taskId,
+        workspaces,
+        onPreviewArtifact,
+      }),
     ),
   );
 }
 
 /**
  * Verification-chain chip (PRD R7): pill with a leading 7px status dot.
- * Click toggles the node's output inset below the chip. Not-required nodes
+ * Click opens the node's output in the right-side detail rail (US-004,
+ * 08-26-flowglass-borrow — replaced the old inline expansion so long outputs
+ * never stretch the page or move scroll positions). Not-required nodes
  * render muted (dashed hairline) and carry their explanation in the title
  * tooltip instead of inline text.
  */
-function ChainChip({ node }) {
-  const [open, setOpen] = React.useState(false);
+function ChainChip({ node, onOpen }) {
   const notRequired = !node.required;
   const tint = statusTint(CHAIN_TINT[node.status] ?? "neutral");
-  const chipStyle = open
-    ? { border: `1px solid ${tc.accent}`, background: tc.surface2, color: tc.text }
-    : notRequired
-      ? { border: `1px dashed ${tc.hairline}`, background: "transparent", color: tc.text3 }
-      : { border: `1px solid ${tint.border}`, background: tint.bg, color: tc.text };
+  const chipStyle = notRequired
+    ? { border: `1px dashed ${tc.hairline}`, background: "transparent", color: tc.text3 }
+    : { border: `1px solid ${tint.border}`, background: tint.bg, color: tc.text };
   return React.createElement(
-    "div",
-    { style: { display: "flex", flexDirection: "column", alignItems: "flex-start", maxWidth: "100%" } },
+    "span",
+    {
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: SPACE.xs,
+        flexWrap: "wrap",
+      },
+    },
     React.createElement(
-      "span",
+      "button",
       {
+        type: "button",
+        className: `tc-chip${notRequired ? " is-muted" : ""}`,
+        onClick: () => onOpen && onOpen(node),
+        title: notRequired
+          ? "非本次要求"
+          : node.trigger
+            ? `触发：${node.trigger}`
+            : "点击在侧栏查看输出",
         style: {
+          // font shorthand BEFORE fontSize — the shorthand resets size
           display: "inline-flex",
           alignItems: "center",
-          gap: SPACE.xs,
-          flexWrap: "wrap",
+          gap: 6,
+          borderRadius: RADIUS.pill,
+          padding: "3px 10px",
+          font: "inherit",
+          fontSize: FONT.body,
+          ...chipStyle,
         },
       },
-      React.createElement(
-        "button",
-        {
-          type: "button",
-          className: `tc-chip${notRequired ? " is-muted" : ""}`,
-          onClick: () => setOpen((v) => !v),
-          title: notRequired
-            ? "非本次要求"
-            : node.trigger
-              ? `触发：${node.trigger}`
-              : undefined,
-          style: {
-            // font shorthand BEFORE fontSize — the shorthand resets size
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            borderRadius: RADIUS.pill,
-            padding: "3px 10px",
-            font: "inherit",
-            fontSize: FONT.body,
-            ...chipStyle,
-          },
+      React.createElement("span", {
+        style: {
+          width: 7,
+          height: 7,
+          borderRadius: "50%",
+          background: notRequired ? tc.text3 : tint.fg,
+          flex: "none",
         },
-        React.createElement("span", {
-          style: {
-            width: 7,
-            height: 7,
-            borderRadius: "50%",
-            background: notRequired && !open ? tc.text3 : tint.fg,
-            flex: "none",
-          },
-        }),
-        node.label,
-      ),
-      node.trigger
-        ? React.createElement(
-            "span",
-            { style: { fontSize: FONT.micro, color: tc.text3 } },
-            `触发：${node.trigger}`,
-          )
-        : null,
+      }),
+      node.label,
     ),
-    open && node.output
+    node.trigger
       ? React.createElement(
-          "div",
-          {
-            style: {
-              background: tc.surface2,
-              borderRadius: RADIUS.md,
-              padding: SPACE.md,
-              marginTop: SPACE.xs,
-              minWidth: 220,
-              maxWidth: "100%",
-            },
-          },
-          React.createElement(
-            "div",
-            {
-              style: {
-                fontSize: FONT.body,
-                color: tc.text,
-                whiteSpace: "pre-wrap",
-                minWidth: 0,
-              },
-            },
-            node.output.summary,
-          ),
-          React.createElement(
-            "div",
-            {
-              style: {
-                marginTop: SPACE.xs,
-                fontSize: FONT.micro,
-                color: tc.text3,
-                fontVariantNumeric: "tabular-nums",
-              },
-            },
-            node.output.ts ? `${dateLabel(node.output.ts)} ${timeLabel(node.output.ts)} · ` : "",
-            node.output.source,
-          ),
+          "span",
+          { style: { fontSize: FONT.micro, color: tc.text3 } },
+          `触发：${node.trigger}`,
         )
       : null,
   );
@@ -1880,6 +1888,43 @@ export function WorkflowPanel(props) {
     ensureStyles();
   }, []);
 
+  // ---- detail rail (US-004/005/006) ------------------------------------
+  // Rail content lives in component state, NOT in the poll store — a 5s
+  // payload refresh never closes the rail or disturbs its scroll. freshKey
+  // only changes on closed→open transitions and is the rail element's React
+  // key, so the first-open slide-in animation replays exactly once per open.
+  const [rail, setRail] = React.useState(null);
+  const [railFresh, setRailFresh] = React.useState(0);
+  const railOpenRef = React.useRef(false);
+  const openRail = React.useCallback((content) => {
+    const wasOpen = railOpenRef.current;
+    railOpenRef.current = true;
+    if (!wasOpen) setRailFresh((n) => n + 1);
+    setRail(content);
+  }, []);
+  const closeRail = React.useCallback(() => {
+    railOpenRef.current = false;
+    setRail(null);
+  }, []);
+
+  // resume-draft feedback note (「草稿已写入输入框」/「草稿已复制…」)
+  const [draftNote, setDraftNote] = React.useState(null);
+  const draftTimerRef = React.useRef(null);
+  React.useEffect(
+    () => () => {
+      if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    },
+    [],
+  );
+  const flashDraftNote = React.useCallback((text) => {
+    setDraftNote(text);
+    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    draftTimerRef.current = setTimeout(() => setDraftNote(null), 3500);
+    if (draftTimerRef.current && typeof draftTimerRef.current.unref === "function") {
+      draftTimerRef.current.unref();
+    }
+  }, []);
+
   if (!cwd) {
     return React.createElement(EmptyState, null, "当前会话没有可识别的工作区。");
   }
@@ -1969,11 +2014,51 @@ export function WorkflowPanel(props) {
   // track (falsy-vs-empty distinction).
   const phases = Array.isArray(data.phases) ? data.phases : null;
 
+  // 续作草稿 (US-006): setDraft via the host channel → clipboard copy + note
+  // → rail draft slot with the full text. Never sends anything itself.
+  const onResumeDraft = async () => {
+    const t = data.task;
+    const archived = t.source === "manual-archive";
+    const text = buildResumeDraft({
+      id: t.id,
+      title: t.dirName ?? t.id,
+      status: t.status,
+      archived,
+      dir: archived ? `.trellis/tasks/archive/${t.dirName ?? t.id}` : null,
+    });
+    try {
+      const sessions = typeof props.getSessions === "function" ? props.getSessions() : null;
+      const info =
+        sessions && typeof sessions.provideInfo === "function"
+          ? sessions.provideInfo(sessionId)
+          : null;
+      const setDraft =
+        info?.props?.inputActions &&
+        typeof info.props.inputActions.setDraft === "function"
+          ? info.props.inputActions.setDraft
+          : null;
+      if (setDraft) {
+        setDraft(text);
+        flashDraftNote("草稿已写入输入框");
+        return;
+      }
+    } catch {
+      // fall through to the clipboard degrade
+    }
+    const result = await copyText(text);
+    if (result !== "failed") {
+      flashDraftNote("草稿已复制，粘贴到输入框");
+      return;
+    }
+    openRail({ type: "draft", text });
+  };
+
   return React.createElement(
     "div",
     {
       className: "tc-scroll",
       style: {
+        position: "relative", // anchor for the absolute detail rail (US-004)
         maxWidth: 860,
         margin: "0 auto",
         padding: `${SPACE.xl}px 8px`,
@@ -2074,6 +2159,42 @@ export function WorkflowPanel(props) {
                 "手动",
               )
             : null,
+          // 续作草稿 (US-006): write the resume context into the chat input
+          // draft (host channel) with clipboard/rail degrades. Never sends.
+          React.createElement(
+            "button",
+            {
+              type: "button",
+              className: "tc-chip",
+              onClick: onResumeDraft,
+              title: data.task.source === "manual-archive"
+                ? "把归档任务的续作上下文写进输入框草稿（降级：复制到剪贴板）"
+                : "把当前任务的续作上下文写进输入框草稿（降级：复制到剪贴板）",
+              style: {
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                borderRadius: RADIUS.pill,
+                padding: "3px 10px",
+                font: "inherit",
+                fontSize: FONT.body,
+                border: `1px solid ${tc.hairline}`,
+                background: "transparent",
+                color: tc.text2,
+                cursor: "pointer",
+                flex: "none",
+                whiteSpace: "nowrap",
+              },
+            },
+            "续作草稿",
+          ),
+          draftNote
+            ? React.createElement(
+                "span",
+                { style: { fontSize: FONT.micro, color: tc.text3, whiteSpace: "nowrap" } },
+                draftNote,
+              )
+            : null,
         ),
       ),
       React.createElement(RefreshControl, { snap }),
@@ -2128,6 +2249,8 @@ export function WorkflowPanel(props) {
                   // apply(ctx) via ctx.get("workspaces"), threaded down for
                   // openPath; null → artifact badges degrade to /api/artifact.
                   workspaces: props.workspaces ?? null,
+                  // 产物预览 (US-005): 预览 mini-button → rail artifact slot
+                  onPreviewArtifact: (name) => openRail({ type: "artifact", name }),
                 })
               : null,
           )
@@ -2144,9 +2267,23 @@ export function WorkflowPanel(props) {
                 marginTop: SPACE.md,
               },
             },
-            chain.map((node) => React.createElement(ChainChip, { key: node.nodeId, node })),
+            chain.map((node) =>
+              // chip click opens the rail's verify slot (US-004 — the old
+              // inline expansion path is gone)
+              React.createElement(ChainChip, {
+                key: node.nodeId,
+                node,
+                onOpen: (n) => openRail({ type: "verify", node: n }),
+              }),
+            ),
           )
         : null,
+      // 实时执行条 (US-001): below the progress track, only when the host
+      // reports live.available; entry click opens the rail's subagent slot.
+      React.createElement(LiveStrip, {
+        live: data.live ?? null,
+        onOpenSubagent: (entry) => openRail({ type: "subagent", entry }),
+      }),
     ),
     // 需要你介入
     React.createElement(
@@ -2177,5 +2314,16 @@ export function WorkflowPanel(props) {
       gates,
       baseline: data.baseline ?? null,
     }),
+    // 详情侧栏 (US-004): absolute overlay inside this container; keyed by
+    // railFresh so the slide-in animation only replays on a fresh open.
+    rail
+      ? React.createElement(DetailRail, {
+          key: railFresh,
+          content: rail,
+          onClose: closeRail,
+          cwd,
+          taskId: data.task.id,
+        })
+      : null,
   );
 }

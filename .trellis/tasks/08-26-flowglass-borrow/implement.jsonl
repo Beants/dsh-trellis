@@ -1,0 +1,6 @@
+{"file": ".trellis/tasks/08-26-flowglass-borrow/research/flowglass-notes.md", "reason": "已验证的宿主服务 API（sessions/sessionPersistence/sessionQuery/agents/setDraft/MarkdownText）与事件流解析口径（callId 配对、turn:step 合并、中断判定、重试链、childId 正则）——lib/session-log.js 实现前必读"}
+{"file": ".trellis/spec/dsh-plugin/status-data-contract.md", "reason": "状态卡证据文件契约：readTaskMeta truthy 判定、diff 缺失字段=unknown、任务 id 命名空间——stalled 精化与 live 段合并不得破坏既有字段语义"}
+{"file": ".trellis/spec/dsh-plugin/webserver-route-contract.md", "reason": "webServer 路由注册语义（prefix 直通完整 URL、响应式注入、错误矩阵）——handler 新增 liveProvider 选项须沿用该契约"}
+{"file": ".trellis/spec/dsh-plugin/client-bundle-contract.md", "reason": "浏览器半构建链契约：lazy-CJS factory 形状、external 白名单、package.json 三处声明——接入 @deepseek-ai/dsh-client-ui-primitives 时必须同步"}
+{"file": ".trellis/tasks/08-26-flowglass-borrow/prd.md", "reason": "六段需求：US-001~006 EARS 验收标准与 NFR 量化（4KB cap、5ms 缓存命中、降级链）是实现的最终判据"}
+{"file": ".trellis/tasks/08-26-flowglass-borrow/design.md", "reason": "外部边界表（9 项全部命名+降级）、解析器契约 §3、attention 计数口径、md-renderer guarded require 方案、liveExecution 回滚开关——实现细节的唯一权威"}

@@ -31,6 +31,10 @@ await build({
     "react/jsx-runtime",
     "@deepseek-ai/dsh-client-runtime",
     "@deepseek-ai/dsh-client-runtime/client",
+    // 官方 UI 原语（MarkdownText，US-005）：external + peerDependencies 双声明
+    // （宿主已提供）。src-client 只允许经 md-renderer.js 的 guarded require
+    // 触碰它 —— 静态 import 会在宿主缺包时让整个 bundle 崩。
+    "@deepseek-ai/dsh-client-ui-primitives",
   ],
   banner: {
     js: [

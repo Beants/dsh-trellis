@@ -147,3 +147,15 @@ test("UT-006 register receives namespace, schema, and normalized base", () => {
   assert.equal(registrations[0].opts.base.statusCard, true); // normalized
   assert.equal(registrations[0].opts.base.stallMinutes, 5); // entry config kept
 });
+
+// --- 08-26-flowglass-borrow: liveExecution 配置面 --------------------------------
+
+test("UT-007 plugin Config schema: liveExecution defaults to true", async () => {
+  // the REAL plugin schema (not the local test schema above) — the settings
+  // namespace is registered with this exact object, so its defaults are the
+  // no-provider fallback values every settings read resolves to.
+  const { Config } = await import("../../lib/index.js");
+  const normalized = Config({});
+  assert.equal(normalized.liveExecution, true);
+  assert.equal(Config({ liveExecution: false }).liveExecution, false);
+});

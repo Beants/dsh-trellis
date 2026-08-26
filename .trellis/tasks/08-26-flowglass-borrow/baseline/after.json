@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "task": "08-26-flowglass-borrow",
+  "ts": "2026-08-26T14:57:12Z",
+  "commands": {
+    "unit": {
+      "command": "node --test test/unit/*.test.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 239
+    },
+    "api": {
+      "command": "node --test test/api/*.test.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 433
+    },
+    "bundle": {
+      "command": "node scripts/build-client.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 80
+    }
+  },
+  "evidence_plan": {
+    "sha256": "4ddb976f22bef8bbe088accf8b1903c3bdb65da0841e5ec5829223bf0d17519a"
+  },
+  "plan_sha256": "4ddb976f22bef8bbe088accf8b1903c3bdb65da0841e5ec5829223bf0d17519a"
+}

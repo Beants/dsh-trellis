@@ -547,3 +547,41 @@ const { total, groups } = listArchivedTasks(cwd, { limit, offset });  // 仅此�
 
 - UT-080：lifecycleKind 命中 / anchor 过滤不命中 / 无事件不命中。
 - UT-081：三类新事件的时间线渲染（summary 优先 + hoist 兜底文案）。
+
+## Scenario: /api/status 的 live 段与判活精化（08-26-flowglass-borrow）
+
+> 会话日志实时执行态搭既有 /api/status 便车（零新端点）。live 是**纯新增
+> 键**：任一异常只污染 live 段内部，既有 payload 键零变更。
+
+### Contracts
+
+- **live 段形状**：`{available:boolean, degraded:string[], parseError?:string,
+  agentStatus:"running"|"idle"|null, lastActivityAt:number?, subagents[]}`；
+  `retries/interrupted/finalized` 是 route 内部消费的中间字段。序列化后
+  ≤4KB（`capLiveSection` 逐级截 preview→砍至最近 5 条→删 stepsPreview，
+  `degraded` 记 `"live-truncated"`）。
+- **liveExecution:false（回滚开关）→ `live` 键整体不存在**（不是
+  available=false）；面板按「无 live 段」渲染。非 Trellis 工作区、空
+  sessionId 同样不产生 live 键。
+- **agentStatus 语义（stalled 精化）**：`"running"` 抑制 stalled（改产 info
+  级 `agent-running` 条目，不计 ⚠N）；`"idle"` 维持 stalled；`null`/undefined
+  （agents 服务缺失）= 回退纯时间阈值，行为与改动前逐字节一致。传参链：
+  route → computeStatus → derivePhase（可选参数，全程纯函数）。
+- **⚠N 计数口径**：胶囊只数 `severity === "critical" || "warning"`——
+  `llm-retry` / `generation-interrupted` 计入（warning 级），`agent-running`
+  info 级不计入。追加去重键 = `kind+turn:step`；重试链取最新一条、重试
+  成功（step 已落定 final message）不产出条目。
+- **隔离**：liveProvider 读取/解析抛错 → `live.available=false` +
+  `parseError` 一行摘要，响应仍 200，其余字段照旧；会话日志解析不阻塞
+  `.trellis/` 证据主路径。
+- **Security**：live 只读当前 sessionId 会话树（主会话 + 从结果文本
+  `subagent <uuid>` 提取的子会话 id），不接受任意 sid 枚举；日志内容仅在
+  dsh 进程内存处理。
+
+### Tests Required
+
+- UT-001…019（session-log / status-source.test.mjs）：callId 配对、流式卡
+  合并、中断判定、重试链、childId 正则、trellis 判定、count 缓存、三级
+  降级、cap 截断、agentStatus 三态 × stalled。
+- IT-001·live…004·live（status-route.test.mjs）：live 合并/抛错隔离/
+  liveExecution=false 无键/attention 追加与 +2 计数。

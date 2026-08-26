@@ -49,8 +49,9 @@ createStatusRouteHandler({ mountPath, stallMinutes, circuitBreakerThreshold })  
   `@deepseek-ai/dsh-client-ui-settings` 提供，`package.json` 的
   `dsh.client.inject` 必须声明该包）；`bind({namespace:"dsh-trellis"})` 的
   scope 用 `useSyncExternalStore` 消费（getSnapshot/subscribe），写经
-  `set/unset`（revision 冲突保护）。tab 注册进 `settings.plugins.tab` slot，
-  id 必须在该 slot 内唯一（用 `dsh-trellis`）。
+  `set/unset`（revision 冲突保护）。section 注册进 `settings.section` slot（设置左栏顶层分区，与
+  general(0)/plugins(15)/agent-presets(20) 同列，order=25），id 必须在该 slot 内唯一（用
+  `dsh-trellis`）。2026-08-26 前注册在 `settings.plugins.tab`（插件分组嵌套 tab），按用户决策迁移。
 - **src-client 不得 import 任何 DSH client 包**（服务经 ctx 传入），bundle
   零新运行时依赖（client-bundle-contract.md 硬约束继续成立）。
 
@@ -82,7 +83,7 @@ createStatusRouteHandler({ mountPath, stallMinutes, circuitBreakerThreshold })  
 - IT（`test/api/settings-route.test.mjs`）：scope 值变更后同一 handler 行为
   变化（getConfig 活性）；apply 级 statusCard 挂/卸（fake webServer + watch
   联动）；bundle 契约（dsh.client.inject 双包声明、wrapper 形状、
-  settingsScope/settings.plugins.tab 进产物）。
+  settingsScope/settings.section 进产物，且旧 settings.plugins.tab 字符串不得再出现）。
 
 ### 7. Wrong vs Correct
 

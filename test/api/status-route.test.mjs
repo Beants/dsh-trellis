@@ -1054,3 +1054,168 @@ test("IT-038 task.dirName：目录名 ≠ meta.id 时取目录名", () => {
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+// --- 08-26-flowglass-borrow 场景 I1：/api/status live 段（进程内 handler 直调）------
+// Stub liveProvider 注入（routeConfig.liveProvider），映射本任务测试方案
+// IT-001…IT-004（与上文历史 IT 编号空间区分，标题带 ·live 后缀）。
+
+const LIVE_STUB = {
+  available: true,
+  degraded: [],
+  agentStatus: "running",
+  lastActivityAt: 1770000000000,
+  subagents: [
+    {
+      seq: 2,
+      name: "subagent",
+      kind: "trellis",
+      status: "running",
+      steps: 7,
+      currentTool: "bash",
+      preview: "正在跑测试",
+      startedMs: 1,
+      durMs: null,
+    },
+  ],
+  retries: [],
+  interrupted: [],
+  finalized: [],
+};
+
+const liveConfig = () => ({
+  stallMinutes: 15,
+  circuitBreakerThreshold: 3,
+  liveExecution: true,
+});
+
+test("IT-001·live live 正常合并：payload.live 字段齐全且既有键不变", async () => {
+  const fx = makeProject();
+  try {
+    const handler = createStatusRouteHandler({
+      mountPath: "/trellis-card",
+      getConfig: liveConfig,
+      liveProvider: { read: () => structuredClone(LIVE_STUB) },
+    });
+    const res = await dispatch(
+      handler,
+      `/trellis-card/api/status?cwd=${encodeURIComponent(fx.cwd)}&sessionId=S1`,
+    );
+    assert.equal(res.statusCode, 200);
+    const payload = JSON.parse(res.body);
+    assert.equal(payload.live.available, true);
+    assert.equal(payload.live.agentStatus, "running");
+    assert.equal(payload.live.subagents[0].steps, 7);
+    assert.equal(payload.live.subagents[0].currentTool, "bash");
+    // existing keys untouched
+    assert.equal(payload.trellis, true);
+    assert.equal(payload.task.id, "08-24-demo");
+    assert.ok(Array.isArray(payload.phases));
+    assert.ok(Array.isArray(payload.attention));
+    assert.ok(Array.isArray(payload.chain));
+  } finally {
+    rmSync(fx.cwd, { recursive: true, force: true });
+  }
+});
+
+test("IT-002·live provider 抛错隔离：available=false + parseError，其余字段照旧", async () => {
+  const fx = makeProject();
+  try {
+    const handler = createStatusRouteHandler({
+      mountPath: "/trellis-card",
+      getConfig: liveConfig,
+      liveProvider: {
+        read() {
+          throw new Error("boom");
+        },
+      },
+    });
+    const res = await dispatch(
+      handler,
+      `/trellis-card/api/status?cwd=${encodeURIComponent(fx.cwd)}&sessionId=S1`,
+    );
+    assert.equal(res.statusCode, 200);
+    const payload = JSON.parse(res.body);
+    assert.equal(payload.live.available, false);
+    assert.ok(String(payload.live.parseError).includes("boom"));
+    assert.equal(payload.task.id, "08-24-demo");
+    assert.ok(Array.isArray(payload.phases));
+    assert.ok(payload.attention.length > 0);
+  } finally {
+    rmSync(fx.cwd, { recursive: true, force: true });
+  }
+});
+
+test("IT-003·live liveExecution=false：响应不含 live 键（回滚开关）", async () => {
+  const fx = makeProject();
+  try {
+    const handler = createStatusRouteHandler({
+      mountPath: "/trellis-card",
+      getConfig: () => ({ stallMinutes: 15, circuitBreakerThreshold: 3, liveExecution: false }),
+      liveProvider: {
+        read() {
+          throw new Error("must not be called when liveExecution is false");
+        },
+      },
+    });
+    const res = await dispatch(
+      handler,
+      `/trellis-card/api/status?cwd=${encodeURIComponent(fx.cwd)}&sessionId=S1`,
+    );
+    assert.equal(res.statusCode, 200);
+    const payload = JSON.parse(res.body);
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(payload, "live"),
+      false,
+      "live key must be entirely absent when liveExecution=false",
+    );
+    assert.equal(payload.task.id, "08-24-demo");
+  } finally {
+    rmSync(fx.cwd, { recursive: true, force: true });
+  }
+});
+
+test("IT-004·live attention 追加与 ⚠N 计数：llm-retry/generation-interrupted 计入 +2", async () => {
+  const fx = makeProject();
+  try {
+    const baseHandler = createStatusRouteHandler({
+      mountPath: "/trellis-card",
+      getConfig: liveConfig,
+    });
+    const withLiveHandler = createStatusRouteHandler({
+      mountPath: "/trellis-card",
+      getConfig: liveConfig,
+      liveProvider: {
+        read: () => ({
+          ...structuredClone(LIVE_STUB),
+          retries: [
+            { turn: 1, step: 0, retry: 1, maxRetries: 3, code: "429", atMs: 1, startedAt: 1 },
+            { turn: 1, step: 0, retry: 2, maxRetries: 3, code: "429", atMs: 2, startedAt: 2 },
+          ],
+          interrupted: [{ turn: 2, step: 1, preview: "部分" }],
+          finalized: [],
+        }),
+      },
+    });
+    const url = `/trellis-card/api/status?cwd=${encodeURIComponent(fx.cwd)}&sessionId=S1`;
+    const base = JSON.parse((await dispatch(baseHandler, url)).body);
+    const withLive = JSON.parse((await dispatch(withLiveHandler, url)).body);
+    // the pill's ⚠N source: attention items that need intervention
+    const count = (p) =>
+      p.attention.filter((a) => a.severity === "critical" || a.severity === "warning").length;
+    assert.equal(count(withLive), count(base) + 2, "+1 llm-retry +1 generation-interrupted");
+    // retry CHAIN collapses to one item (latest retry count), dedupe key kind+turn:step
+    const retries = withLive.attention.filter((a) => a.kind === "llm-retry");
+    assert.equal(retries.length, 1);
+    assert.match(retries[0].title, /重试 2\/3 · 等待中/);
+    assert.equal(retries[0].severity, "warning");
+    const interrupted = withLive.attention.find((a) => a.kind === "generation-interrupted");
+    assert.ok(interrupted);
+    assert.match(interrupted.title, /生成已中断/);
+    assert.match(interrupted.action, /部分/);
+    // info-level agent-running (if ever present) is excluded from the count
+    // metric by construction — assert none fires in this non-stalled fixture
+    assert.ok(!withLive.attention.some((a) => a.kind === "agent-running"));
+  } finally {
+    rmSync(fx.cwd, { recursive: true, force: true });
+  }
+});

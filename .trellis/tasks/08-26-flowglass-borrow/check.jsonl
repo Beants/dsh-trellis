@@ -1,0 +1,4 @@
+{"file": ".trellis/tasks/08-26-flowglass-borrow/test-plan-unit.md", "reason": "UT-001~023 用例与覆盖矩阵——check 阶段逐条核对通过性；解析器口径断言与 flowglass-notes.md 的已验证行为一一对应"}
+{"file": ".trellis/tasks/08-26-flowglass-borrow/test-plan-integration.md", "reason": "IT-001~006（进程内 handler 直调 + bundle 冒烟）与 Manual 清单 IT-101~106——check 阶段核对 API 级行为与回归守门（旧 payload 键零变更）"}
+{"file": ".trellis/spec/dsh-plugin/client-bundle-contract.md", "reason": "校验 external 白名单与 package.json 三处声明是否同步更新、throwing-require 冒烟是否覆盖 md-renderer 降级路径"}
+{"file": ".trellis/tasks/08-26-flowglass-borrow/prd.md", "reason": "验收标准逐条对照（含 NFR：缓存命中 ≤5ms、live ≤4KB、degraded 标记、剪贴板降级序）"}

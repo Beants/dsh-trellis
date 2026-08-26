@@ -25,13 +25,15 @@ await build({
   jsx: "automatic", target: ["chrome120"],
   external: ["react", "react/jsx-runtime",
              "@deepseek-ai/dsh-client-runtime",
-             "@deepseek-ai/dsh-client-runtime/client"],
+             "@deepseek-ai/dsh-client-runtime/client",
+             "@deepseek-ai/dsh-client-ui-primitives"],
   banner: { js: 'window.__ModuleLoader__.load({\n\tid: "dsh-trellis",\n\tfactory: (require) => {\n\t\tvar module = { exports: {} };' },
   footer: { js: '\t\treturn module.exports;\n\t}\n});' },
 })
 
-// package.json —— 浏览器半声明（两处缺一不可）
+// package.json —— 浏览器半声明（三处缺一不可；primitives 为 peer，宿主已提供）
 "exports": { "./client": "./lib/client.js" }
+"peerDependencies": { "@deepseek-ai/dsh-client-ui-primitives": "*" }
 "dsh": { "client": { "platform": "web", "inject": ["@deepseek-ai/dsh-client-runtime"] } }
 ```
 
@@ -48,6 +50,14 @@ await build({
   **零新 npm 运行时依赖进 bundle** 是硬约束。
 - **`dsh.client.inject` 数组必须覆盖 factory 里 require 的所有服务**；
   inject 少声明一个，运行时该 require 就拿不到服务。
+- **`@deepseek-ai/dsh-client-ui-primitives`（MarkdownText）是 external +
+  peerDependencies 双声明**（08-26-flowglass-borrow 沉淀）：宿主已提供，绝不
+  内联进 bundle。src-client 只允许经 `src-client/md-renderer.js` 的 guarded
+  require（函数体内 `require(...)` + try/catch 缓存 null）触碰它——静态
+  import 会在宿主缺包时让 factory 首跑即抛、整个标签页消失。改后必跑
+  `node scripts/smoke-client.mjs throw|stub` 双模式冒烟（IT-005/006）。
+  该包不进 `dependencies`、不进 `dsh.client.inject`（它经 CJS require 解析，
+  不是注入服务）。
 - **产物 `lib/client.js` 提交进 VCS**（安装即用，用户不需要 esbuild）；
   esbuild 只进 `devDependencies`。改 `src-client/` 后必须重跑
   `npm run build:client` 并把产物一并提交——产物与源码漂移是隐性 bug 源。

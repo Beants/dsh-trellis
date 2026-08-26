@@ -1,0 +1,1 @@
+{"schema":1,"ts":"2026-08-26T14:57:06Z","task":"08-26-flowglass-borrow","kind":"dispatch","role":"implement","status":"DONE","filesTouched":26,"summary":"flowglass五项落地: session-log解析器+liveProvider/stalled精化/live段+attention追加/rail+live-strip+draft/构建链接入primitives; 200测试全绿"}

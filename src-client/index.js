@@ -10,12 +10,27 @@ import { WorkflowPanel } from "./panel.jsx";
 import { TrellisSettingsTab } from "./settings-tab.jsx";
 import { TrellisBoundary, DebugBox } from "./boundary.jsx";
 
+// US-005 probe surface: exporting the guarded resolver lets the build smoke
+// (scripts/smoke-client.mjs, IT-006) verify both degrade paths against the
+// committed artifact without a browser.
+export { getMarkdownText } from "./md-renderer.js";
+
 export const inject = ["slots", "settingsScope"];
 
 /** Settings namespace served by the host half (lib/settings.js). */
 const SETTINGS_NS = "dsh-trellis";
 
 export function apply(ctx) {
+  // Defensive service getter: a missing service, an unmounted-yet provider,
+  // or API drift all degrade to null instead of throwing (same stance as the
+  // workspaces capture below).
+  const safeGet = (name) => {
+    try {
+      return typeof ctx?.get === "function" ? ctx.get(name) : null;
+    } catch {
+      return null;
+    }
+  };
   // R12 直开二次升级: the workspaces service (provided by the SAME
   // dsh-client-runtime package that hands us ctx.slots — zero new deps)
   // carries openPath, the native open-in-editor channel the in-chat Edit
@@ -23,16 +38,13 @@ export function apply(ctx) {
   // xdg-open). Captured ONCE here; defensive null when ctx.get is missing,
   // the service isn't mounted yet, or the API drifts — the panel then
   // degrades artifact badges to the /api/artifact text link.
-  const workspaces =
-    typeof ctx?.get === "function"
-      ? (() => {
-          try {
-            return ctx.get("workspaces");
-          } catch {
-            return null;
-          }
-        })()
-      : null;
+  const workspaces = safeGet("workspaces");
+
+  // US-006 (08-26-flowglass-borrow): sessions service accessor for the
+  // resume-draft button. LAZY by design — the panel calls getSessions() on
+  // each click, so a service that mounts after this plugin applies is still
+  // found (unlike the one-shot workspaces capture above).
+  const getSessions = () => safeGet("sessions");
 
   // Full view, rendered beside「对话」「轨迹」(trajectory uses order 10)
   ctx.slots.inject("conversation.view", () =>
@@ -52,7 +64,7 @@ export function apply(ctx) {
           TrellisBoundary,
           null,
           hasKit
-            ? React.createElement(WorkflowPanel, { ...props, workspaces })
+            ? React.createElement(WorkflowPanel, { ...props, workspaces, getSessions })
             : React.createElement(DebugBox, { props }),
         );
       },
@@ -92,12 +104,17 @@ export function apply(ctx) {
       : null;
   if (settingsScope && typeof settingsScope.bind === "function") {
     const scope = settingsScope.bind({ namespace: SETTINGS_NS });
-    ctx.slots.inject("settings.plugins.tab", () =>
+    // Top-level entry in the settings LEFT NAV (settings.section slot — the
+    // same slot "general"(0) / "plugins"(15) / "agent-presets"(20) use), not
+    // a nested tab under the 插件 group. The section seat receives composed
+    // shell props ({ close, … }) which we ignore — TrellisSettingsTab is
+    // self-contained via the bound scope.
+    ctx.slots.inject("settings.section", () =>
       ctx.slots.register(
         {
-          name: "settings.plugins.tab",
+          name: "settings.section",
           id: "dsh-trellis",
-          order: 20,
+          order: 25,
           label: () => "Trellis 工作流",
         },
         function SettingsSeat() {

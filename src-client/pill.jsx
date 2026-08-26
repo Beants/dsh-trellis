@@ -33,7 +33,13 @@ function phaseLabel(data) {
 }
 
 function pendingCount(data) {
-  return (data?.attention ?? []).filter((a) => a.severity !== "ok").length;
+  // ⚠N counts items that NEED intervention (critical + warning) — the
+  // design.md §4 counting rule (08-26-flowglass-borrow): llm-retry and
+  // generation-interrupted are warning-tier and count; info items
+  // (agent-running, phase-map-drift) are informational and do NOT.
+  return (data?.attention ?? []).filter(
+    (a) => a.severity === "critical" || a.severity === "warning",
+  ).length;
 }
 
 export function StatusPill(props) {
