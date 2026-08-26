@@ -1,0 +1,1 @@
+{"schema": 1, "task": "08-26-trellis-git-guard", "before": "baseline/before.json", "after": "baseline/after.json", "new_failures": [], "known_failures": [], "resolved_failures": [], "blocking": false}

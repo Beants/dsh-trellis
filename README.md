@@ -105,7 +105,7 @@ dsh --profile web --dump-config   # 组合树中出现 dsh-trellis 行
 | 命令 | 作用 |
 | --- | --- |
 | `/trellis-init [名字]` | 在会话工作区生成/补齐 `.trellis/` |
-| `/trellis-status` | 查看当前任务、git 状态、激活任务 |
+| `/trellis-status` | 查看当前任务、git 状态、激活任务；输出尾部带 **git 护栏**（未提交变更清单 + 最近提交，收尾前对账） |
 | `/trellis-start` / `/trellis-continue` / `/trellis-finish-work` | 会话入口 / 续作 / 收尾指引 |
 
 ## 配置

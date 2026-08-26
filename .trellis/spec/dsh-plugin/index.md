@@ -31,3 +31,12 @@
   settings 命名空间**：Web client 读不到未列名命名空间（读设置页 tab 会拿到
   unavailable）。同类项目用 `--patch-harness` 补丁方案；本插件若做 Web 设置页
   需评估更干净的路径（settings.yaml 热重载不受此限制）。
+
+### 本仓库资产边界（08-26-trellis-git-guard 任务沉淀）
+
+- **`assets/`（skills + scaffold）是 `trellis init --dsh` 的上游渲染产物**，
+  `scripts/prepare-assets.mjs` 再生成时会整体覆盖——**任何插件自有行为不得
+  落在 assets/ 内**（改了就丢）。插件侧定制一律落 `lib/`（自有代码）；
+  真正属于上游技能模板的改动走 Trellis 上游仓库的 PR，再随 prepare-assets
+  同步回来。git 护栏（/trellis-status 尾部段）即按此边界落在
+  `lib/git-guard.js` 而非 finish-work 技能文件。
