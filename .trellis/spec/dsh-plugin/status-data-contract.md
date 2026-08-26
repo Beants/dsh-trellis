@@ -370,6 +370,14 @@ GET /trellis-card/api/archive?cwd=&limit=&offset=
   SAFE_TASK_ID 字符域之外，真实任务 option 不可能碰撞；onChange 以全等比较
   分流，sentinel 只触发拉取、绝不 setTaskId；受控 select 的显示值随重渲染回落
   到当前任务。
+- **valueless select 必须有占位首项（死点击教训，2026-08-26 首验回归）**：
+  受控 select 的 value 匹配不到任何 option 时，DOM 默认选中**第一个
+  option**——no-task 分支 + 零未归档任务时第一项恰是「加载归档…」sentinel，
+  点击它选中态 0→0 **不派发 change 事件**，fetch 永不发起（a11y 树实证：
+  唯一 menu item 标记 `(selected)`）。修复：无 currentTaskId 时头部插入禁用
+  占位 `<option value="">选择任务…</option>`，sentinel 永不被预选中；
+  「已加载全部 M 条」「无归档任务」等纯展示行的 value 不得用 `""`（与占位项
+  撞值），用 `archive:done`/`archive:empty` 等哨兵域值。
 - **浏览器侧状态机本地化**：未加载/加载中/已加载/失败/空/全部加载是组件本地
   state——不进共享 store、不进 sessionStorage，刷新回到未加载是预期产品行为；
   拉取失败保留已加载分组、入口转「加载失败，点击重试」；in-flight 守卫防并发。

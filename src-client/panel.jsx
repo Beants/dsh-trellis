@@ -234,6 +234,22 @@ function TaskPicker({ sessionId, cwd, tasks, archiveTotal, currentTaskId, taskSo
     activeList.some((t) => t.id === currentTaskId) ||
     arc.groups.some((g) => g.tasks.some((t) => t.id === currentTaskId));
   const options = [];
+  if (!currentTaskId) {
+    // VALUELESS-SELECT GUARD (dead-click defect, 2026-08-26): a select whose
+    // controlled value matches no option defaults its DOM selection to the
+    // FIRST option. In the no-task branch with zero un-archived tasks that
+    // first option IS the「加载归档…」sentinel — clicking it then changes
+    // nothing, the browser fires no change event, and the fetch never starts.
+    // A disabled placeholder occupying index 0 keeps the sentinel never
+    // pre-selected, so clicking it always produces a real selection change.
+    options.push(
+      React.createElement(
+        "option",
+        { key: "__placeholder", value: "", disabled: true },
+        "选择任务…",
+      ),
+    );
+  }
   if (!inList && currentTaskId) {
     if (taskSource === "manual-archive") {
       // cold-start (or beyond-window) archived selection: enabled, honest
@@ -274,7 +290,7 @@ function TaskPicker({ sessionId, cwd, tasks, archiveTotal, currentTaskId, taskSo
       options.push(
         React.createElement(
           "option",
-          { key: "__archive-empty", value: "", disabled: true },
+          { key: "__archive-empty", value: "archive:empty", disabled: true },
           "无归档任务",
         ),
       );
@@ -316,7 +332,7 @@ function TaskPicker({ sessionId, cwd, tasks, archiveTotal, currentTaskId, taskSo
         options.push(
           React.createElement(
             "option",
-            { key: "__archive-done", value: "", disabled: true },
+            { key: "__archive-done", value: "archive:done", disabled: true },
             `已加载全部 ${arc.total} 条`,
           ),
         );
