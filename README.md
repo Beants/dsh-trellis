@@ -38,7 +38,7 @@ prompt-section 等价机制：
 
 行为细节：
 
-- **注入路线取舍**：systemPrompt section 每轮重组进 system 前缀——token 形态稳定、KV cache 友好、不向对话历史塞消息（`agent/pre-step` 的 user-role 注入会进入消息流并在多轮间累积可见）。代价是 prompt section 必须同步求值（无法直接执行 Python），因此完整上下文走 pull-based；
+- **注入路线取舍**：systemPrompt section 每轮重组进 system 前缀——token 形态稳定、KV cache 友好、不向对话历史塞消息、无全局开关可使其失效。备选路线均已源码级评估（结论沉淀于 `.trellis/spec/dsh-plugin/`）：`agent/pre-step` 手动注入的消息会持久化进会话历史（无去重则逐轮累积）；DSH 原生的 `systemPrompt.context()` 路线仅在内容变化时物化 user-role 快照（自动去重），是未来若迁移的首选路径。现路线无痛点，维持不动。代价是 prompt section 必须同步求值（无法直接执行 Python），因此完整上下文走 pull-based；
 - 面包屑只注入**主会话**（子代理的派发 prompt 自带任务行，与上游跳过子代理的行为一致）；
 - 任务状态解析对齐 Trellis 自身契约（与 Web 状态卡共用同一解析函数）：优先精确会话指针 `sessions/<sessionId>.json`，其次**恰好一个**指针文件（多窗口 refuse-to-guess），再回退 `.trellis/.current-task`；
 - 非 Trellis 工作区完全不打扰（不注册 section）。

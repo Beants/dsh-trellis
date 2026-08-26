@@ -25,8 +25,18 @@
   `agent/pre-step`（每步消息批的 reject/enter 决策，可注入 user-role 消息）、
   `agent/request-error`、`agent/turn-stopping`；官方 `dsh-agent-instructions`
   插件即用 `ctx.on("agent/pre-step", …)` 注入 workspace context。**"DSH 没有
-  hook"是过时论断**（README 的 hook 等价表需相应修正）。若未来做
-  `injectMode: prompt-section | pre-step` 可配置注入，这是候选路径。
+  hook"是过时论断**（README 的 hook 等价表已于 2026-08-26 修正）。
+- **注入路线决策（08-26-pre-step-eval 调研定稿，2026-08-26）**：
+  `agent/pre-step` 手动注入的消息必被持久化为 `user/message` 会话事件
+  （dsh-agent-loop :554），插件侧不做历史去重则**逐轮累积**（官方
+  agent-instructions 按 sameContextPayload 去重=按内容版本累积）。DSH 另有
+  原生第三路线 `systemPrompt.context()`：durable user-role snapshot，
+  `RuntimeContextProjection` 仅在内容变化时物化、自动按内容去重，是「会变的
+  状态」的第一类原语。结论：**维持 prompt-section 单路线，不实现
+  injectMode**；若未来迁移（触发条件与 split 蓝图见归档任务
+  08-26-pre-step-eval 的 research/pre-step-injection.md），首选 context()
+  而非 pre-step。注意 `includeRuntimeContext: false`（默认 true）会整体关闭
+  context 注入——section 无此全局开关，可靠性占优。
 - **`dsh-host-apiproxy` 的 `WEB_SETTINGS_NAMESPACES` 白名单默认不含第三方插件
   settings 命名空间**：Web client 读不到未列名命名空间（读设置页 tab 会拿到
   unavailable）。同类项目用 `--patch-harness` 补丁方案；本插件若做 Web 设置页
