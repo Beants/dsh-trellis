@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "task": "08-27-baseline-snapshot-fields",
+  "before": "baseline/before.json",
+  "after": "baseline/after.json",
+  "new_failures": [],
+  "known_failures": [
+    "[pyunit] ......................error: --metrics is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+    "[pyunit] ...........WARN: workspace_sha256 skipped — git ls-files failed: fatal: not a git repository (or any of the parent directories): .git",
+    "[pyunit] ...WARN: workspace_sha256 skipped — git ls-files failed: fatal: not a git repository (or any of the parent directories): .git",
+    "[pyunit] .WARN: workspace_sha256 skipped — git ls-files failed: fatal: not a git repository (or any of the parent directories): .git",
+    "[pyunit] AssertionError: 'required test gate not found (need >=1 pass of test/test-api/test-e2e)' not found in ['meta.prd_confirmed not set — run gate_prd_confirm.py --confirm after the user approves the plan'",
+    "[pyunit] AssertionError: Lists differ: ['meta.prd_confirmed not set — run gate_pr[239 chars]an)'] != []",
+    "[pyunit] FAIL: test_delivery_accepts_complete_required_evidence_chain (test_workflow_runtime.WorkflowRuntimeTest.test_delivery_accepts_complete_required_evidence_chain)",
+    "[pyunit] FAIL: test_delivery_blocks_hard_failures_and_accepts_clean_baseline (test_workflow_runtime.WorkflowRuntimeTest.test_delivery_blocks_hard_failures_and_accepts_clean_baseline)",
+    "[pyunit] FAIL: test_delivery_test_gate_requires_zero_new_failures (test_workflow_runtime.WorkflowRuntimeTest.test_delivery_test_gate_requires_zero_new_failures)",
+    "[pyunit] FAILED (failures=3)",
+    "[pyunit] File \"/Users/xu/Documents/Projects/dsh-trellis/.trellis/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py\", line 456, in test_delivery_blocks_hard_failures_and_accepts_clean_baseline",
+    "[pyunit] File \"/Users/xu/Documents/Projects/dsh-trellis/.trellis/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py\", line 614, in test_delivery_test_gate_requires_zero_new_failures",
+    "[pyunit] WARN: workspace_sha256 skipped — git ls-files failed: fatal: not a git repository (or any of the parent directories): .git",
+    "[pyunit] evidence_posterior.py: error: argument --min-events: --min-events must be >= 1, got -1",
+    "[pyunit] evidence_posterior.py: error: argument --min-events: --min-events must be >= 1, got 0",
+    "[pyunit] evidence_posterior.py: error: argument --min-events: --min-events must be a positive int, got 'abc'",
+    "[pyunit] new_failures=0 known_failures=1 resolved_failures=0 blocking=False",
+    "[pyunit] {\"error\": \"Not a valid task directory (no task.json): /var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmptnoy5wbq/.trellis/tasks/sample\"}"
+  ],
+  "resolved_failures": [
+    "[pyunit] .................error: --metrics is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+    "[pyunit] File \"/Users/xu/Documents/Projects/dsh-trellis/.trellis/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py\", line 542, in test_delivery_test_gate_requires_zero_new_failures",
+    "[pyunit] {\"error\": \"Not a valid task directory (no task.json): /var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpstgjp7sl/.trellis/tasks/sample\"}"
+  ],
+  "blocking": false,
+  "adjudication": {
+    "by": "main session",
+    "ts": "2026-08-27",
+    "ref": "lifecycle human-gate anchor=other (second adjudication)",
+    "substance": "3 raw new-failure lines all guide-§5 noise classes: dot-progress length 144→147 (+3 delivery-downgrade tests), traceback line shift 542→614 (test file +72 lines), nondeterministic tmp path (mirrored in resolved). Hard criteria: FAIL identifier sets identical before/after; exit codes unchanged (pyunit 1→1, unit/api 0→0); dot delta fully explained by +3 tests. Real new failures = 0.",
+    "raw_preserved": true,
+    "reclassified": {
+      "new_to_known": [
+        "[pyunit] ......................error: --metrics is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+        "[pyunit] File \"/Users/xu/Documents/Projects/dsh-trellis/.trellis/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py\", line 614, in test_delivery_test_gate_requires_zero_new_failures",
+        "[pyunit] {\"error\": \"Not a valid task directory (no task.json): /var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmptnoy5wbq/.trellis/tasks/sample\"}"
+      ]
+    }
+  }
+}

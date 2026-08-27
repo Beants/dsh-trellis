@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "taskNo": "08-27-baseline-snapshot-fields",
+  "projectUrl": "https://github.com/Beants/dsh-trellis",
+  "reporter": "name=Xu\ninitialized_at=2026-08-14T11:04:06.370248",
+  "taskDescription": "baseline.py 快照补齐 workspace_sha256 与 captured_task_status 字段",
+  "taskStartTime": null,
+  "taskEndTime": null,
+  "testStats": {},
+  "fixEvents": [],
+  "extra": {},
+  "lifecycle": {
+    "humanGates": {
+      "total": 1,
+      "byAnchor": {
+        "other": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{"file": ".trellis/tasks/08-27-baseline-snapshot-fields/prd.md", "reason": "六段需求与三 US 验收标准——合并方向（对账表）与 baseline 字段契约的唯一依据"}
+{"file": ".trellis/spec/guides/baseline-and-gate-result-protocol.md", "reason": "快照/gate schema 契约——新增字段必须是纯增量且命名与既有 snake_case 一致；本任务同时是该文档 marketplace 版的合并对象"}
+{"file": ".trellis/spec/guides/script-first-architecture.md", "reason": "脚本优先架构约束——baseline.py 新函数须纯函数可测、exit code 语义（0/2）不新增类别"}
+{"file": ".trellis/spec/guides/methodology-ownership.md", "reason": "归属矩阵——模板域（workflows/）归 marketplace 所有，本地改动须回流源仓库；本任务即该规则的一次执行"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/delivery_checklist.py", "reason": "review 修②：sync guide §7.1 降级路径落地——in_progress + 干净 diff + human-gate 三条件机检，满足则 before-status 阻塞降 WARN；共享 _read_lifecycle_events 助手避免双份解析"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/evidence_activate.py", "reason": "review 修④：激活覆盖 workspace_sha256 时同步改写 note——note 必须描述当前值的算法（此前快照 note 留存导致描述错算法）"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/baseline.py", "reason": "review 修④：_workspace_sha256 docstring 注明双写入方语义（溯源指纹 vs 复用守卫，有意不同）"}
+{"file": ".trellis/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py", "reason": "降级路径三例回归：三条件满足→WARN；缺 human-gate / 脏 diff 仍阻塞"}

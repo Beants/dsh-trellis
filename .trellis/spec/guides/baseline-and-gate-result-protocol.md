@@ -17,6 +17,23 @@ baseline/
 
 dashboard 等通用 consumer 读取旧任务时，缺失文件仍显示为 `unknown`，而不是伪装成测试失败。Harness 交付则更严格：`evidence-plan.json` 必需；`required` 模式必须有完整 before/after/diff/pass 证据链，`not_applicable` 模式必须有唯一匹配的 skipped 事件。
 
+> **快照溯源字段（2026-08-27 补齐，同日校准执行语义）**：`before.json` / `after.json`
+> 自动携带 `workspace_sha256`（全部 git 跟踪文件 (路径, 内容哈希) 排序串的 SHA-256，
+> 64-hex；非 git 环境降级 null + stderr WARN，快照主功能不受影响）与
+> `captured_task_status`（快照时刻 `task.json.status`；缺失/损坏为 null）——此前
+> snapshot 从不写这两个字段，导致每个任务交付前都要手工回填（08-26/08-27 两次
+> 事故实录）。`workspace_sha256` 有两个写入方：snapshot 时的溯源指纹，与
+> `evidence_activate` 激活时覆盖的变更侦测哈希（HEAD + tracked diff + untracked，
+> 自排除任务证据路径；两者算法**有意不同**——溯源 vs 复用侦测——故
+> `workspace_sha256_note` 始终描述当前值的来源算法）。交付门禁的机检为：
+> `before.workspace_sha256` 64-hex 形状 + `captured_task_status === "planning"`；
+> "摄于激活前"的真实性由激活流保证（evidence_activate 仅 planning 状态可跑、
+> 重激活有复用守卫），而非交付时重算比对。**降级路径（同步指南 §7.1）**：mid-task
+> 到达的修复类任务快照必然摄于激活后——当 `captured_task_status === "in_progress"`
+> 且 diff 干净（`new_failures` 空 + `blocking:false`）且 lifecycle 留有人审 human-gate
+> 事件时，该项从阻塞降为 WARN 复核。`--if-missing` 命中已存在快照时不重算（既有
+> 语义不变）。
+
 ## Schema 版本
 
 - v0 下 `schema: 1` 固定不变。
@@ -123,6 +140,10 @@ dashboard 等通用 consumer 读取旧任务时，缺失文件仍显示为 `unkn
 | `test` | true | check |
 | `test-api` | true | check |
 | `test-e2e` | true | check |
+| `unit` | true | check |
+| `api` | true | check |
+| `e2e` | true | check |
+| `integration` | true | check |
 | `self-review` | true | plan |
 | `soft-gate` | false | any |
 

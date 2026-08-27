@@ -1,0 +1,5 @@
+{"file": ".trellis/tasks/08-27-baseline-snapshot-fields/test-plan-unit.md", "reason": "UT-001..005 与覆盖矩阵——check 阶段逐条核对，特别是降级路径（非 git/null）"}
+{"file": ".trellis/tasks/08-27-baseline-snapshot-fields/test-plan-integration.md", "reason": "IT-001..004：双侧测试 + diff -rq 对账 + 吃狗粮链路——IT-002 的一致性验收是本任务核心判据"}
+{"file": ".trellis/spec/guides/baseline-and-gate-result-protocol.md", "reason": "校验文档合并版与代码行为一致（_allowed_gate_ids 动态集 vs 文档'封闭枚举'旧表述已清除）"}
+{"file": ".trellis/tasks/08-27-baseline-snapshot-fields/gate-result.jsonl", "reason": "review 修③：unit 95/95、api 121/121 为照抄已归档报告的假计数，改写为实测 154/154、62/62 并在 summary 注明勘误；追加终态 check 事件（双仓 147/3 同构）"}
+{"file": ".trellis/tasks/08-27-baseline-snapshot-fields/baseline/", "reason": "after+diff 重造：before/after 哈希真实不同（修③等值问题）；3 条 raw new 按 guide-§5 裁定重分类 known（FAIL 标识符逐一相同、退出码不变、+3 测试解释点行差）；delivery_checklist 终态 READY"}
