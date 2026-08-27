@@ -11,7 +11,7 @@
 
 ### 1. Scope / Trigger
 
-任何读取或修改 dsh-trellis 插件配置（六个 Config 字段）的代码；排查
+任何读取或修改 dsh-trellis 插件配置（Config schema 声明的全部字段）的代码；排查
 「改了 settings.yaml 不生效」「设置标签页不出现」时。
 
 ### 2. Signatures
@@ -48,6 +48,11 @@ createStatusRouteHandler({ mountPath, stallMinutes, circuitBreakerThreshold })  
   - `usageTelemetry`（08-27-usage-telemetry）：事件订阅在 apply 时注册一次
     （false 时不注册）；`usage` 段每请求读 `cfg.get()` —— 关闭后下一次请求
     即空段（热生效），重开需重启才恢复采集。
+  - `allowTaskMutation`（08-27-set-current-task-endpoint）：`cfg.watch` 驱动
+    专用 POST 路由（`/trellis-card/set-current-task`）register/dispose ——
+    路由挂载级生效，同 `statusCard` 同款生命周期；默认 **false**（零写入
+    默认保持：关闭=路由不注册，404 语义非 403）。GET 响应的
+    `mutation.enabled` 每请求读 `cfg.get()`，前端据此决定按钮渲染。
 - **浏览器半**：设置标签页经 `settingsScope` 服务（由
   `@deepseek-ai/dsh-client-ui-settings` 提供，`package.json` 的
   `dsh.client.inject` 必须声明该包）；`bind({namespace:"dsh-trellis"})` 的

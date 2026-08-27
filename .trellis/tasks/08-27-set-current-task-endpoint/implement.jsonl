@@ -1,0 +1,5 @@
+{"file": ".trellis/spec/dsh-plugin/dsh-runtime-pitfalls.md", "reason": "第 4 条（指针 current_task 引用目录名）直接决定写入值语义；第 2 条记录 ctx.fs 路线的 sandboxPolicy 要求（本设计走 node:fs，须在 check 记录路线选择）"}
+{"file": ".trellis/spec/dsh-plugin/webserver-route-contract.md", "reason": "POST 路由注册语义、prefix 直通、错误矩阵；与 statusCard 同款 cfg.watch 生命周期"}
+{"file": ".trellis/spec/dsh-plugin/settings-namespace-contract.md", "reason": "allowTaskMutation 进三层配置与生效矩阵（路由挂载级）"}
+{"file": ".trellis/spec/dsh-plugin/status-data-contract.md", "reason": "写入互通判定链——不改判定链代码，靠既有第一优先会话指针"}
+{"file": ".trellis/spec/dsh-plugin/client-bundle-contract.md", "reason": "按钮进 src-client + build:client 产物进 VCS"}

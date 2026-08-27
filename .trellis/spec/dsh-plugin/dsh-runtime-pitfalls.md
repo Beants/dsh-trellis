@@ -15,8 +15,8 @@
 
 - **现象**：`ctx.fs.writeText(target, content)` 省略 policy 参数时回落 deployment 默认（无 workspaceRoot），工作区内写入被 **DENY**——读操作不需要、写操作必踩。
 - **规则**：写工作区文件显式传 `{ mode: "workspace-write", workspaceRoot: <ws>, sessionId }`（与 bash/fs 工具层同语义）。
-- **适用性**：`08-27-set-current-task-endpoint` 写会话指针时。注意：本仓库 host 半现状是 `node:fs` 直读（`lib/status-source.js:12`），不经 `ctx.fs`——本条只约束未来走 `ctx.fs` 的写入路径。
-- **验证状态**：外部验证（其 `lib/index.js` writeText helper 注释 + host-half spec）。
+- **适用性**：`08-27-set-current-task-endpoint` 写会话指针时。本仓库 host 半现状是 `node:fs` 直读（`lib/status-source.js:12`），本任务写入同样走 `node:fs`（`lib/task-mutation.js`：tmp+renameSync 原子替换），**不经 `ctx.fs`——本条 sandboxPolicy 要求经 check 记录确认不适用**；若未来改走 `ctx.fs`（如沙箱一致性）须按本条显式传 policy。
+- **验证状态**：路线选择 = 本仓库已复验（08-27 check：node:fs 路线，无 sandboxPolicy 面）；ctx.fs DENY 行为 = 外部验证（其 `lib/index.js` writeText helper 注释 + host-half spec）。
 
 ## 3. `ctx.fs` 路径拼接：绝对段规则
 
@@ -29,8 +29,8 @@
 
 - **现象**：任务目录是 `MM-DD-<slug>`，`task.json.id` 是 `<slug>`——两轨。
 - **规则**：**会话指针 `current_task` 引用的是目录名**（`.trellis/tasks/<dir>`，取尾段 `split('/').pop()`），不是 json `id`。
-- **适用性**：本仓库任务 id 命名空间已由 [status-data-contract.md](./status-data-contract.md) 覆盖（`meta.id || basename`）；本条补充的是**指针侧**事实——我们的当前任务判定链与 dsh-trellis-dashboard 的指针写入操作同一文件（`.trellis/.runtime/sessions/dsh_<sessionId>.json`），语义兼容。
-- **验证状态**：id 双轨 = 本仓库已复验（status-data-contract）；指针引用目录名 = 外部验证（其判定链源码），与本仓库判定链读同一文件这一兼容性判断为源码级核对。
+- **适用性**：本仓库任务 id 命名空间已由 [status-data-contract.md](./status-data-contract.md) 覆盖（`meta.id || basename`）；本条补充的是**指针侧**事实。**⚠ 2026-08-27 check 修正**：指针文件名按**裸 DSH 会话 id** 键控（stem === sessionId）——本仓库实机证据：trellis core（`task.py set_active_task`，经 `TRELLIS_CONTEXT_ID` = 原始 DSH 会话 id）写出的是 `session-<uuid>.json`，**无平台前缀**；本仓库判定链（status-source.js `resolveActiveTask` ①）也是 stem === 查询 sessionId 精确匹配。来源仓库的 `dsh_<sessionId>.json` 前缀命名是其自身链路的形态，照抄进本仓库曾导致写入口失效（精确匹配永不命中、单指针兜底在 ≥2 有效指针时失效——08-27 gate 实机复现后修正为裸 id 键控，UT-207/IT-201c 回归守卫）。判定链与 trellis core 操作同一文件这一兼容性现在严格成立。
+- **验证状态**：id 双轨 = 本仓库已复验（status-data-contract）；指针引用目录名 = 已复验；**裸 id 键控 = 本仓库已复验**（08-27：实机指针 `session-49f180d3-….json` + `resolveActiveTask` 源码 + 修复前后行为对照）。
 
 ## 5. Markdown HTML 注释被渲染 —— 本仓库不适用
 

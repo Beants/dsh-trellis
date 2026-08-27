@@ -109,6 +109,33 @@ export async function fetchArchivePage({ cwd, limit = 10, offset = 0 }) {
   return payload;
 }
 
+/**
+ * set-current-task POST (08-27-set-current-task-endpoint): bind the
+ * per-session current-task pointer host-side. ONLY called from the
+ *「设为当前任务」button, which renders exclusively when the status payload's
+ * mutation.enabled says the route is mounted — no blind 404s. Throws with
+ * the server's error message so the caller can surface inline feedback.
+ *
+ * @returns {Promise<{ok:true, currentTaskId:string}>}
+ */
+export async function setCurrentTask({ cwd, sessionId, taskId }) {
+  const res = await fetch("/trellis-card/set-current-task", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ workspacePath: cwd, sessionId, taskId }),
+  });
+  let payload = null;
+  try {
+    payload = await res.json();
+  } catch {
+    // fall through to the status-based error
+  }
+  if (!res.ok || !payload || payload.ok !== true) {
+    throw new Error(payload?.error || `status ${res.status}`);
+  }
+  return payload;
+}
+
 // In-flight guard: prevents button-spam + poller concurrency races.
 // A second fetchOnce while one is already running is a silent no-op (AC13).
 let inFlight = false;

@@ -131,8 +131,12 @@ test("IT-002 host lib/ keeps zero telemetry write sites and .trellis/ stays clea
     writeSync += (src.match(/writeFileSync\(/g) ?? []).length;
     writeText += (src.match(/writeText\(/g) ?? []).length;
   }
-  // baseline: lib/index.js mergeGitignore + /trellis-init scaffold (pre-task)
-  assert.ok(writeSync <= 2, `writeFileSync call sites grew to ${writeSync}`);
+  // write-site ceiling (08-27-set-current-task-endpoint upgrade: zero-write
+  // default + single gated write point): the 2 pre-existing scaffold sites in
+  // lib/index.js (mergeGitignore + /trellis-init) + exactly ONE new cluster
+  // in lib/task-mutation.js (the gated pointer write). See
+  // test/api/set-current-task.test.mjs IT-202 for the per-file pin.
+  assert.ok(writeSync <= 3, `writeFileSync call sites grew to ${writeSync}`);
   assert.equal(writeText, 0, "writeText must not appear in host lib/");
 
   // the usage-telemetry module itself is the strongest guarantee

@@ -12,7 +12,7 @@
  */
 import React from "react";
 import { useStore, useSessionFacts, usePolling } from "./hooks.js";
-import { setTaskId, refreshNow, fetchArchivePage } from "./store.js";
+import { setTaskId, refreshNow, fetchArchivePage, setCurrentTask } from "./store.js";
 import { RADIUS, SPACE, FONT, tc, statusTint, ensureStyles } from "./theme.js";
 import { LiveStrip } from "./live-strip.jsx";
 import { UsageBlock } from "./usage-block.jsx";
@@ -186,7 +186,7 @@ function mergeArchiveGroups(existing, incoming) {
   return merged;
 }
 
-function TaskPicker({ sessionId, cwd, tasks, archiveTotal, currentTaskId, taskSource }) {
+function TaskPicker({ sessionId, cwd, tasks, archiveTotal, currentTaskId, taskSource, mutation }) {
   const activeList = tasks ?? [];
   const totalHint = archiveTotal ?? 0;
   // Component-local by design (refresh → 未加载): idle → (load) → ready,
@@ -414,6 +414,101 @@ function TaskPicker({ sessionId, cwd, tasks, archiveTotal, currentTaskId, taskSo
       { style: { fontSize: 10, color: tc.text3, flex: "none", pointerEvents: "none" } },
       "▾",
     ),
+    //「设为当前任务」(08-27-set-current-task US-003): rendered ONLY when the
+    // host payload's mutation.enabled says the write route is mounted — the
+    // button can never blind-fire a POST into an unmounted (404) route.
+    mutation?.enabled && sessionId && cwd && currentTaskId
+      ? React.createElement(SetCurrentTaskButton, {
+          key: "set-current",
+          sessionId,
+          cwd,
+          taskId: currentTaskId,
+        })
+      : null,
+  );
+}
+
+/**
+ * SetCurrentTaskButton — POSTs /trellis-card/set-current-task for the task
+ * currently chosen in the picker, binding it to THIS dsh session's pointer
+ * (the equivalent of `task.py set_active_task`, without leaving the card).
+ * Inline success/failure feedback — errors are never silent (US-003 AC3) —
+ * and a successful bind triggers one immediate refresh so the card switches
+ * within the click instead of waiting for the next poll tick.
+ */
+function SetCurrentTaskButton({ sessionId, cwd, taskId }) {
+  const [feedback, setFeedback] = React.useState({ phase: "idle", message: "" });
+  const busy = feedback.phase === "busy";
+  const onClick = () => {
+    if (busy) return;
+    setFeedback({ phase: "busy", message: "" });
+    setCurrentTask({ cwd, sessionId, taskId })
+      .then(() => {
+        setFeedback({ phase: "ok", message: "已设为当前任务" });
+        refreshNow();
+      })
+      .catch((error) => {
+        setFeedback({
+          phase: "error",
+          message: `设置失败：${error instanceof Error ? error.message : String(error)}`,
+        });
+      });
+  };
+  // Feedback auto-clears so the row settles back to a quiet state.
+  React.useEffect(() => {
+    if (feedback.phase === "idle" || feedback.phase === "busy") return;
+    const id = setTimeout(() => setFeedback({ phase: "idle", message: "" }), 4000);
+    return () => clearTimeout(id);
+  }, [feedback]);
+  const tint =
+    feedback.phase === "ok"
+      ? statusTint("ok")
+      : feedback.phase === "error"
+        ? statusTint("critical")
+        : null;
+  return React.createElement(
+    "span",
+    {
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: SPACE.xs,
+        flex: "none",
+      },
+    },
+    React.createElement(
+      "button",
+      {
+        type: "button",
+        onClick,
+        disabled: busy,
+        title: "把该任务绑定到当前会话（写入会话指针）",
+        style: {
+          fontSize: FONT.micro,
+          borderRadius: RADIUS.pill,
+          padding: "1px 8px",
+          color: tc.text2,
+          background: "transparent",
+          border: `1px solid ${tc.hairline}`,
+          cursor: busy ? "default" : "pointer",
+          whiteSpace: "nowrap",
+        },
+      },
+      busy ? "设置中…" : "设为当前任务",
+    ),
+    feedback.message
+      ? React.createElement(
+          "span",
+          {
+            style: {
+              fontSize: FONT.micro,
+              color: tint ? tint.fg : tc.text3,
+              whiteSpace: "nowrap",
+            },
+          },
+          feedback.message,
+        )
+      : null,
   );
 }
 
@@ -1997,6 +2092,7 @@ export function WorkflowPanel(props) {
           archiveTotal: data.archiveTotal ?? 0,
           currentTaskId: null,
           taskSource: null,
+          mutation: data.mutation ?? null,
         }),
       ),
     );
@@ -2127,6 +2223,7 @@ export function WorkflowPanel(props) {
             archiveTotal: data.archiveTotal ?? 0,
             currentTaskId: data.task.id,
             taskSource: data.task.source,
+            mutation: data.mutation ?? null,
           }),
           taskStatus
             ? React.createElement(

@@ -1,0 +1,5 @@
+{"file": ".trellis/tasks/08-27-set-current-task-endpoint/test-plan-unit.md", "reason": "UT-201~210 覆盖矩阵——check 逐条核对（原子写 UT-209 与判定链闭环 UT-207 是重点）"}
+{"file": ".trellis/tasks/08-27-set-current-task-endpoint/test-plan-integration.md", "reason": "IT-201~204（写点单点集中断言 IT-202 是 C 方法论核心）"}
+{"file": ".trellis/spec/dsh-plugin/dsh-runtime-pitfalls.md", "reason": "第 4 条（指针写目录名语义）+ 第 2 条（本任务走 node:fs 路线的记录义务）"}
+{"file": ".trellis/spec/dsh-plugin/webserver-route-contract.md", "reason": "POST 路由错误矩阵与 cfg.watch 生命周期是否符合契约"}
+{"file": ".trellis/spec/dsh-plugin/settings-namespace-contract.md", "reason": "allowTaskMutation 生效矩阵补行核对（默认 false）"}
