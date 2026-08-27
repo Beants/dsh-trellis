@@ -200,6 +200,26 @@ cd ../Trellis/packages/cli && pnpm build
 cd ../../dsh-trellis && node scripts/prepare-assets.mjs   # 同步 skills + scaffold
 ```
 
+## 搭配 dsh-trellis-dashboard（社区插件）
+
+[dsh-trellis-dashboard](https://github.com/QianziTech/dsh-trellis-dashboard)（MIT）是一个
+互补的社区插件：本插件是「发动机」（技能 + 命令 + 每轮工作流注入），它是「纯仪表」
+（对话视图 Trellis tab：prd.md 验收清单、spec/skill 使用遥测、journal 摘要、
+Set-as-current-task 按钮）。两者可同时安装：
+
+- 槽位不冲突：本插件注册 `trellis-workflow` tab + 状态胶囊 + 设置页，它注册独立的
+  `trellis` tab；
+- 路由不冲突：`/trellis-card` vs `/dsh-trellis-dashboard/state`；
+- 它唯一的写操作（会话指针）正是本插件当前任务判定链第一优先读取的同一文件，
+  天然互通（源码级验证，未实机联跑）。
+
+```sh
+dsh plugin --profile web add dsh-trellis-dashboard
+```
+
+本仓库计划吸收其 spec/skill 使用遥测与任务卡内容增强（见
+`.trellis/spec/dsh-plugin/dsh-runtime-pitfalls.md` 的来源注记），届时重叠功能以本插件为准。
+
 ## 与 Trellis 上游的配合
 
 本插件完全自包含（运行时行为与 `trellis init --dsh` 等价，见上方对照表）。

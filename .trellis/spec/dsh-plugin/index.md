@@ -10,6 +10,7 @@
 | [status-data-contract.md](./status-data-contract.md) | 状态卡证据文件契约：`readTaskMeta` truthy 判定、diff 缺失字段=unknown；任务 id 命名空间（`meta.id \|\| basename`）与手动选择容错 | 改 `lib/status-source.js`/`status-route.js`/`src-client/` 任何读 `.trellis/` 证据或产出任务 id 的代码时 |
 | [client-bundle-contract.md](./client-bundle-contract.md) | 浏览器半构建链契约：lazy-CJS factory wrapper 形状、external 白名单（零新运行时依赖）、产物进 VCS、package.json 三处声明 | 改 `src-client/` 或 `scripts/build-client.mjs` 时；排查浏览器半不加载/双 React/产物漂移时 |
 | [settings-namespace-contract.md](./settings-namespace-contract.md) | 配置热生效契约：`dsh-trellis` 设置命名空间注册、三层解析、字段生效时机矩阵、settingsScope + 设置标签页 | 改任何配置读取路径、`lib/settings.js`、或设置标签页时 |
+| [dsh-runtime-pitfalls.md](./dsh-runtime-pitfalls.md) | DSH 宿主运行时坑位事实（外部同类实现沉淀）：会话身份字段、ctx.fs 写入 sandboxPolicy、路径拼接绝对段、指针引用目录名、渲染坑适用性、无推送通道 | 触碰 `ctx.fs` 写入、事件订阅（`fs/observed`/`tools/result`）、会话指针读写、或自绘勾选 UI **之前**；对应任务（遥测/写入口/任务卡）实现时逐条复验 |
 
 ## 背景资料
 
