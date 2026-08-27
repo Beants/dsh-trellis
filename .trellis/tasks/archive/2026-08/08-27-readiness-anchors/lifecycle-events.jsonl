@@ -1,3 +1,6 @@
 {"schema":1,"ts":"2026-08-27T09:55:36Z","task":"08-27-readiness-anchors","kind":"human-gate","anchor":"prd-confirm","question":"1.4 评审：prd/design/测试方案是否批准激活","answer":"批准（用户 2026-08-27 会话内确认）"}
 {"schema":1,"ts":"2026-08-27T09:55:36Z","task":"08-27-readiness-anchors","kind":"human-gate","anchor":"activation-approval","question":"激活 08-27-readiness-anchors 进入实现","answer":"批准"}
 {"schema":1,"ts":"2026-08-27T09:55:59Z","task":"08-27-readiness-anchors","kind":"phase-transition","fromStatus":"planning","toStatus":"in_progress","summary":"readiness-anchors 激活（before 基线已采）"}
+{"schema":1,"ts":"2026-08-27T10:23:54Z","task":"08-27-readiness-anchors","kind":"human-gate","anchor":"commit-confirm","question":"3.4 提交变更","answer":"批准（用户：提交 收尾）"}
+{"schema":1,"ts":"2026-08-27T10:23:54Z","task":"readiness-anchors","kind":"phase-transition","fromStatus":"in_progress","toStatus":"completed","summary":"task archived; status completed; commit 52ec63b"}
+{"schema":1,"ts":"2026-08-27T10:23:54Z","task":"08-27-readiness-anchors","kind":"phase-transition","fromStatus":"in_progress","toStatus":"completed","summary":"readiness-anchors 交付完成（work commit 52ec63b）"}

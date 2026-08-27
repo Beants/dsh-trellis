@@ -8,5 +8,21 @@
   "taskEndTime": null,
   "testStats": {},
   "fixEvents": [],
-  "extra": {}
+  "extra": {},
+  "lifecycle": {
+    "humanGates": {
+      "total": 3,
+      "byAnchor": {
+        "prd-confirm": 1,
+        "activation-approval": 1,
+        "commit-confirm": 1
+      }
+    },
+    "phases": [
+      {
+        "status": "in_progress",
+        "enteredAt": "2026-08-27T09:55:59Z"
+      }
+    ]
+  }
 }
