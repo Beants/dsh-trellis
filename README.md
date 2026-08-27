@@ -129,6 +129,7 @@ profile 的 patch 层声明全部字段：
     statusCard: true             # Web 状态卡：注册 /trellis-card 路由（默认 true；无 webServer 的 profile 自动跳过）
     stallMinutes: 15             # 判定「疑似卡住」的无活动分钟数
     circuitBreakerThreshold: 3   # meta.rollbacks.count 达到该值触发熔断警示
+    dispatchLoopThreshold: 4     # implement↔check 往返达到该轮数才提示打环（默认 4，健康 3 轮不告警）
 ```
 
 用户覆盖层写入 `~/.dsh/settings.yaml`（下次命令调用/状态轮询/新会话即时生效）：
