@@ -147,6 +147,7 @@ dashboard 等通用 consumer 读取旧任务时，缺失文件仍显示为 `unkn
 > `test-report-integration.md` 必须存在；③ implement/check 证据存在 →
 > `meta.prd_confirmed` 必须已落账。教训：**checklist 绿 ≠ 面板链绿**——两套
 > 判据必须读同一份词汇表。
+> **stub 盲区教训（2026-08-26，bc5e4f4 收录）**：降级链的单测 stub 若只返回值、不会**异步 reject**，则同步 try/catch 接不住异步拒绝的缺陷在 UT 全绿下照常过闸（`persistence.readFrom` 对未知 id 异步拒绝 → unhandled rejection → dsh fail-loud 杀宿主，真机才炸）。测降级链的 stub 必须模拟真实服务的失败时序（异步抛错），且 async 化后要显式断言 read() rejects-never。
 
 ## Baseline 文件 Schema
 
