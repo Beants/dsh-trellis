@@ -131,9 +131,11 @@ test("UT-110/IT-101 /api/status 含 ac/acDone/acTotal/description 与 workspaceS
     assert.equal(payload.workspaceSessions.journals[1].lineCount, 2);
 
     // US-003 AC1: task-list rows annotated via the DIRECTORY-name pointer
-    // match (dsh_win1 + dsh_win2 path-form; broken/stale/S1-style ignored)
+    // match (raw-stem S1 + dsh_win1 + dsh_win2 path-form all count —
+    // 08-27 check alignment: raw stems are the set-current-task write
+    // namespace; broken/stale ignored)
     const row = payload.tasks.find((t) => t.id === "demo-task");
-    assert.deepEqual(row.sessions, ["win1", "win2"]);
+    assert.deepEqual(row.sessions, ["S1", "win1", "win2"]);
     // stale pointer produced no orphan list entry
     assert.ok(!payload.tasks.some((t) => t.id === "gone-task"));
   } finally {

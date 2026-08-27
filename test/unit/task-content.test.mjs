@@ -188,11 +188,14 @@ test("UT-109 stale 指针忽略；损坏 JSON 跳过且其余正常", () => {
     writeFileSync(path.join(sessions, "dsh_broken.json"), "{ not json !!!");
     writeFileSync(path.join(sessions, "dsh_stale.json"), JSON.stringify({ current_task: "gone-task" }));
     writeFileSync(path.join(sessions, "dsh_empty.json"), JSON.stringify({}));
-    // non-dsh files are not part of the reverse-lookup surface at all
+    // raw-stem pointers count too (trellis core / the set-current-task write
+    // path key pointers by the bare session id — 08-27 check alignment);
+    // atomic-write tmp files never do
     writeFileSync(path.join(sessions, "session-9.json"), JSON.stringify({ current_task: "known" }));
+    writeFileSync(path.join(sessions, ".tmp-x-123.json"), JSON.stringify({ current_task: "known" }));
 
     const map = reverseSessionLookup(sessions, ["known"]);
-    assert.deepEqual(map.get("known"), ["ok"]); // broken/stale/empty/no-prefix all dropped
+    assert.deepEqual([...map.get("known")].sort(), ["ok", "session-9"]); // broken/stale/empty/tmp dropped
     assert.ok(!map.has("gone-task")); // stale pointer → no orphan entry
   } finally {
     rmSync(root, { recursive: true, force: true });
