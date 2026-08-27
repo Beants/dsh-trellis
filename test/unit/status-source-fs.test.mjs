@@ -992,7 +992,9 @@ const WORKFLOW_MD_STEPS = [
   "#### 1.1 需求探索 `[required · repeatable]`",
   "#### 1.1b 测试方案设计 `[required · once]`",
   "#### 1.2 调研 `[optional · repeatable]`",
+  "#### 1.3 配置 context `[required · once]`",
   "#### 1.4 激活任务 `[required · once]`",
+  "#### 1.5 完成条件",
   "## Phase 2: Execute",
   "#### 2.1 实现 `[required · repeatable]`",
   "#### 2.1a 测试基线门禁 `[required · once]`",
@@ -1017,10 +1019,10 @@ test("UT-069 parseWorkflowSteps：真实标题形态", () => {
   assert.equal(byId["2.2b"].meta, "conditional · repeatable");
   assert.equal(byId["2.3"].meta, "on demand");
   assert.equal(byId["3.4"].phaseNum, 3);
-  // order preserved as-authored
+  // order preserved as-authored (08-27: 1.3/1.5 headings added to fixture)
   assert.deepEqual(
-    steps.map((s) => s.id).slice(0, 6),
-    ["1.0", "1.1", "1.1b", "1.2", "1.4", "2.1"],
+    steps.map((s) => s.id).slice(0, 8),
+    ["1.0", "1.1", "1.1b", "1.2", "1.3", "1.4", "1.5", "2.1"],
   );
 });
 
@@ -1038,12 +1040,28 @@ const STEP_MAP = {
     { id: "1.0", evidence: { taskExists: true } },
     { id: "1.1", evidence: { artifact: "prd.md" } },
     { id: "1.1b", evidence: { artifact: "test-plan-unit.md", artifact2: "test-plan-integration.md" } },
-    { id: "1.2", track: false, reason: "optional，无锚点" },
+    // 08-27 readiness-anchors: 1.2 research/ anchored (optional stays ⊘);
+    // 1.3 real-entries probe (seed _example no longer lies done); 1.5
+    // readiness event anchor (structure follows workflow, semantics here).
+    { id: "1.2", evidence: { artifact: "research" } },
+    { id: "1.3", evidence: { jsonlRealEntries: "implement.jsonl" } },
     { id: "1.4", evidence: { artifact: "baseline/before.json" } },
+    {
+      id: "1.5",
+      evidence: { gatePhase: "plan", gateId: "readiness", gateStatus: "pass" },
+    },
   ],
   execute: [
     { id: "2.1", evidence: { gatePhase: "implement" } },
-    { id: "2.1a", evidence: { artifact: "baseline/before.json" } },
+    {
+      // 08-27: OR fallback for not_applicable tasks — the skipped baseline
+      // gate event is their before-equivalent (1.4 precedent).
+      id: "2.1a",
+      evidence: [
+        { artifact: "baseline/before.json" },
+        { gateId: "baseline", gateStatus: "skipped" },
+      ],
+    },
     { id: "2.1b", evidence: { gatePhase: "check" } },
     { id: "2.2", evidence: { gatePhase: "check", artifact: "test-report-unit.md" } },
     { id: "2.2b", track: false, reason: "conditional，无锚点" },
@@ -1089,7 +1107,9 @@ test("UT-071 锚点判定：artifact 双文件 / gatePhase / taskField / track:f
     assert.equal(planById["1.1b"].state, "done");
     assert.equal(planById["1.4"].state, "done");
     assert.equal(planById["1.1"].state, "pending"); // prd.md absent here
-    assert.equal(planById["1.2"].state, "untracked");
+    // 08-27: 1.2 now anchored on research/ — absent dir reads pending
+    // (optional meta keeps the ⊘ rendering); it is no longer untracked.
+    assert.equal(planById["1.2"].state, "pending");
     assert.equal(planById["1.2"].optional, true);
 
     // execute segment: 2.1 (implement gate) + 2.1a (before.json) +
@@ -1458,12 +1478,13 @@ test("UT-079 buildPhases：非当前段照常锚点判定，● 推断只在当�
   const { fx, run } = phasesFixture({ grade: "light" });
   try {
     const phases = run();
-    // plan 卡：1.0（taskJson 存在）/1.1（prd.md）done；1.2 untracked
+    // plan 卡：1.0（taskJson 存在）/1.1（prd.md）done；1.2 已锚定 research/
+    // （08-27）——缺失时 pending（optional 保留 ⊘ 渲染），不再是 untracked
     const planById = Object.fromEntries(phases[0].steps.map((s) => [s.id, s]));
     assert.equal(planById["1.0"].state, "done");
     assert.equal(planById["1.1"].state, "done");
-    assert.equal(planById["1.2"].state, "untracked");
-    assert.equal(planById["1.2"].tag, "可选");
+    assert.equal(planById["1.2"].state, "pending");
+    assert.equal(planById["1.2"].optional, true);
     // 非当前段无 ●（推断被压制——即使段内最高 done 之后还有 pending）
     assert.ok(!phases[0].steps.some((s) => s.state === "current"));
     // 当前段（execute）：2.1 pending（无 gate 事件）→ 持 ● 推断位
@@ -1677,4 +1698,172 @@ test("UT-085 evidence-stale 抑制：completed 归档冻结态不再要求重跑
   assert.equal(stale("completed"), false); // archived frozen view: suppressed
   assert.equal(stale("in_progress"), true); // live task: still warns
   assert.equal(stale(null), true); // unknown status: keep the warning (loud default)
+});
+
+// --- 08-27 readiness-anchors: anchor vocabulary v1.1 ----------------------
+
+test("UT-086 gateId 锚点：精确匹配 + latest-wins + gateStatus 过滤", () => {
+  const fx = makeTrellis({ tasks: { t: { id: "t", status: "in_progress" } } });
+  try {
+    const taskDir = path.join(fx.cwd, ".trellis", "tasks", "t");
+    const ev = (over = {}) => ({
+      ts: "t", phase: "plan", status: "pass", gate: "readiness",
+      command: "", hard: false, summary: "", evidence: [],
+      new_failures: 0, duration_ms: 0, schema: 1, task: "", ...over,
+    });
+    const state = (mapSteps, gateEvents) =>
+      deriveSteps({
+        ...STEP_EVIDENCE_BASE,
+        activeSegment: { id: "plan", order: 1 },
+        mapSteps,
+        taskDir,
+        gateEvents,
+      }).find((s) => s.id === mapSteps[0].id).state;
+    const readinessRow = [
+      { id: "1.5", evidence: { gatePhase: "plan", gateId: "readiness", gateStatus: "pass" } },
+    ];
+    // 命中：readiness pass 事件
+    assert.equal(state(readinessRow, [ev()]), "done");
+    // gatePhase 过宽缺陷回归锚：同 phase 的其它 gate 不得点亮
+    assert.notEqual(state(readinessRow, [ev({ gate: "baseline" })]), "done");
+    // latest-wins：pass 之后再来 fail → 不 done；反向 → done
+    assert.notEqual(state(readinessRow, [ev(), ev({ status: "fail" })]), "done");
+    assert.equal(state(readinessRow, [ev({ status: "fail" }), ev()]), "done");
+    // gateStatus 过滤：只认 skipped 的行
+    const skippedRow = [
+      { id: "1.5", evidence: { gateId: "baseline", gateStatus: "skipped" } },
+    ];
+    assert.equal(state(skippedRow, [ev({ gate: "baseline", status: "skipped" })]), "done");
+    assert.notEqual(state(skippedRow, [ev({ gate: "baseline", status: "pass" })]), "done");
+    // 无 gateId 时 gateStatus 不单独生效（从属维度，向后兼容）
+    assert.equal(state([{ id: "1.5", evidence: { gateStatus: "pass" } }], [ev()]), "pending");
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("UT-087 jsonlRealEntries 探针：种子不算 / 真实条目算 / 缺文件不算", () => {
+  const fx = makeTrellis({ tasks: { t: { id: "t", status: "in_progress" } } });
+  try {
+    const taskDir = path.join(fx.cwd, ".trellis", "tasks", "t");
+    const jsonl = path.join(taskDir, "implement.jsonl");
+    const state = () =>
+      deriveSteps({
+        ...STEP_EVIDENCE_BASE,
+        activeSegment: { id: "plan", order: 1 },
+        mapSteps: [{ id: "1.3", evidence: { jsonlRealEntries: "implement.jsonl" } }],
+        taskDir,
+      }).find((s) => s.id === "1.3").state;
+    // 仅 task.py create 播种的 _example 行 → 不算（workflow.md L654）
+    writeFileSync(jsonl, '{"_example": {"file": "...", "reason": "..."}}\n');
+    assert.equal(state(), "pending");
+    // 追加一条真实条目 → done
+    writeFileSync(jsonl, '{"_example": {"file": "...", "reason": "..."}}\n{"file": "a.md", "reason": "r"}\n');
+    assert.equal(state(), "done");
+    // 文件缺失 → 不算
+    rmSync(jsonl);
+    assert.equal(state(), "pending");
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("UT-088 1.5 点亮：readiness 事件 → done；无事件 → pending（不再「？」）", () => {
+  const fx = makeTrellis({ tasks: { t: { id: "t", status: "planning" } } });
+  try {
+    const taskDir = path.join(fx.cwd, ".trellis", "tasks", "t");
+    const readinessPass = {
+      ts: "t", phase: "plan", status: "pass", gate: "readiness",
+      command: "", hard: false, summary: "1.5 all hard conditions met",
+      evidence: [], new_failures: 0, duration_ms: 0, schema: 1, task: "",
+    };
+    const phases = (gateEvents) =>
+      buildPhases({
+        workflowSteps: parseWorkflowSteps(WORKFLOW_MD_STEPS),
+        map: BUILTIN_PHASE_MAP,
+        activeSegmentId: "plan",
+        taskDir,
+        taskJson: { id: "t", status: "planning" },
+        gateEvents,
+        grade: "light",
+        taskMeta: {},
+        phase: { subState: "awaiting-prd", missing: [], minutesIdle: null, stalled: false },
+        prdMtimeMs: null,
+      });
+    const step15 = (gateEvents) =>
+      phases(gateEvents).find((p) => p.id === "plan").steps.find((s) => s.id === "1.5");
+    assert.equal(step15([readinessPass]).state, "done");
+    // 无生产者/未跑 readiness 的项目：pending 而非 untracked —— 「宁可吵」披露
+    const bare = step15([]);
+    assert.equal(bare.state, "pending");
+    assert.notEqual(bare.state, "untracked");
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("UT-089 map 行改锚端到端：1.2 research / 2.1a OR-skipped / 1.3 种子退回", () => {
+  const fx = makeTrellis({ tasks: { t: { id: "t", status: "in_progress" } } });
+  try {
+    const taskDir = path.join(fx.cwd, ".trellis", "tasks", "t");
+    // 1.2：research/ 目录存在 → done 且 optional 保留；缺失 → pending
+    const planState = () =>
+      deriveSteps({
+        ...STEP_EVIDENCE_BASE,
+        activeSegment: { id: "plan", order: 1 },
+        mapSteps: STEP_MAP.plan,
+        taskDir,
+      });
+    let plan = planState();
+    assert.equal(plan.find((s) => s.id === "1.2").state, "pending");
+    assert.equal(plan.find((s) => s.id === "1.2").optional, true);
+    mkdirSync(path.join(taskDir, "research"), { recursive: true });
+    writeFileSync(path.join(taskDir, "research", "notes.md"), "x");
+    plan = planState();
+    assert.equal(plan.find((s) => s.id === "1.2").state, "done");
+    assert.equal(plan.find((s) => s.id === "1.2").optional, true);
+
+    // 1.3：仅种子 jsonl → 不 done（修复前：create 即 ✓ 的假完成）
+    writeFileSync(
+      path.join(taskDir, "implement.jsonl"),
+      '{"_example": {"file": "...", "reason": "..."}}\n',
+    );
+    assert.notEqual(planState().find((s) => s.id === "1.3").state, "done");
+
+    // 2.1a：not_applicable 任务无 before.json，但有 baseline skipped 事件 → done
+    const skipped = {
+      ts: "t", phase: "plan", status: "skipped", gate: "baseline",
+      command: "", hard: false, summary: "Docs-only task",
+      evidence: [], new_failures: 0, duration_ms: 0, schema: 1, task: "",
+    };
+    const execute = deriveSteps({
+      ...STEP_EVIDENCE_BASE,
+      taskDir,
+      gateEvents: [skipped],
+    });
+    assert.equal(execute.find((s) => s.id === "2.1a").state, "done");
+    // 对照：无 before.json 且无 skipped 事件 → pending（修复前同样 pending，非回归）
+    const bare = deriveSteps({ ...STEP_EVIDENCE_BASE, taskDir, gateEvents: [] });
+    assert.equal(bare.find((s) => s.id === "2.1a").state, "pending");
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("UT-090 deriveSteps 输出字段集冻结：{id,label,state,optional,reason}", () => {
+  const fx = makeTrellis({ tasks: { t: { id: "t", status: "in_progress" } } });
+  try {
+    const rows = deriveSteps({
+      ...STEP_EVIDENCE_BASE,
+      activeSegment: { id: "plan", order: 1 },
+      mapSteps: STEP_MAP.plan,
+      taskDir: path.join(fx.cwd, ".trellis", "tasks", "t"),
+    });
+    assert.ok(rows.length >= 6);
+    for (const r of rows) {
+      assert.deepEqual(Object.keys(r).sort(), ["id", "label", "optional", "reason", "state"]);
+    }
+  } finally {
+    fx.cleanup();
+  }
 });

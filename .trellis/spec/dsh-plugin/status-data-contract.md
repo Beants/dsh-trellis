@@ -260,8 +260,11 @@ deriveSteps({workflowSteps, mapSteps, activeSegment, …})
   workflow 新增而 map 未声明的步骤渲染为 pending（可见的 map 缺口，
   不是静默 untracked）。
 - **语义三要素进 map**：status→段位映射、产物归组（base/complex/high
-  分级堆叠）、子状态表；步骤锚点四类：`artifact`(±artifact2) /
-  `gatePhase` / `taskField` / `taskExists`；`track:false` = 无锚点，
+  分级堆叠）、子状态表；步骤锚点七类（08-27 v1.1）：`artifact`(±artifact2) /
+  `gatePhase` / `gateId`(±`gateStatus` 从属过滤，latest-wins) /
+  `jsonlRealEntries`(≥1 条非 `_example` 真实行) / `taskField` / `taskExists` /
+  `lifecycleKind`(±anchor/toStatus)；**无任何已识别维度的 evidence 对象不命中
+  （不放宽——2026-08-26 前的 vacuous-true 是缺陷）**；`track:false` = 无锚点，
   显示「？」永不判 done/current——**不可观测就承认不可观测**。
 - **漂移可见**：workflow.md 段位 id 集合 ≠ 生效 map 段位集合 → 收件箱
   `info:phase-map-drift`。宁可吵不可静默错位。
@@ -609,3 +612,31 @@ const { total, groups } = listArchivedTasks(cwd, { limit, offset });  // 仅此�
   commit-confirm）依赖 agent 自觉 append**（上游协议声明的信任模型），
   实际记录率低。时间线不显示未记录事件（by design）；delivery_checklist
   以 WARN 级提示（不阻塞）覆盖度。
+
+## Scenario: 1.5 readiness 锚点与「不撒谎」校准（2026-08-27 审计沉淀）
+
+> 三起锚点语义失真同批修复（08-27-readiness-anchors）：1.3 假完成
+> （create 即播种 `_example`，文件存在 ≠ 已 curate）、2.1a 假未完成
+> （not_applicable 任务无 before.json 且无 OR 兜底）、1.5 纸面清单无事件。
+> 红灯阶段还暴露 stepAnchorHit 的 vacuous-true 潜伏缺陷（无识别维度
+> 的 evidence 对象返回 true）。
+
+- **gateId 必须精确匹配**：gatePhase 匹配任意同 phase 事件，用于 1.5 会
+  被 plan 相任意事件误点亮；`{gatePhase:"plan", gateId:"readiness",
+  gateStatus:"pass"}` 三重收窄。latest-wins：取该 gateId 最后一条事件判
+  状态（与 evaluateChain 口径一致），旧 pass 不洗白新 fail。
+- **readiness 事件的生产者在 marketplace workflow 层**：
+  `readiness_check.py` 重算 1.5 九项 → append `phase=plan,
+  gate=readiness`（soft，DEFAULT_HARD_BY_GATE=False——硬挡归
+  evidence_activate 的 prd_confirmed 前置，事件只是证据投影）；
+  `evidence_activate.py` 激活成功后自动接线（best-effort，不回滚）。
+  未升级该 workflow 的项目 1.5 读 pending——「宁可吵」披露，同 3.5 先例。
+- **jsonlRealEntries 过滤式与 delivery_checklist 逐字对齐**
+  （`'"_example"' not in line`）：两侧口径漂移会造成面板与交付清单
+  对同一任务说法不一。
+- **map 行语义变更的涟漪是设计内披露**：1.3 修复后未 curate 的存量任务
+  从 ✓ 退回 ○（修正撒谎，非回归）；1.2 锚 research/ 后 optional 保留 ⊘
+  渲染。模板 `assets/phase-map.default.json` 与内置必须同步改——
+  UT-084 守卫会拦截漏改。
+- 测试锚点：UT-086（gateId 三重语义）/ UT-087（探针三态）/ UT-088
+  （1.5 端到端）/ UT-089（map 四行）/ UT-090（字段集冻结）。

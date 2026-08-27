@@ -1,0 +1,5 @@
+{"file": ".trellis/spec/dsh-plugin/status-data-contract.md", "reason": "phases/steps payload 冻结契约——锚点状态机（done/current/pending/untracked）与字段集的消费方语义；改 stepAnchorHit 与 BUILTIN_PHASE_MAP 前必读，保证 AC-5 增量兼容"}
+{"file": "lib/status-source.js", "reason": "stepAnchorHit（L940-987）与 BUILTIN_PHASE_MAP（L699-784）所在文件——US-1 全部四行锚点变更的唯一实现面；deriveSteps 的 latest-wins 语义参照 evaluateChain L1530-1542"}
+{"file": "../ai-native-trellis/marketplace/workflows/ai-native-harness-dev/scripts/evidence_activate.py", "reason": "activate()（L185-218）前置 prd_confirmed 检查的修改对象（正本）；status 检查后、plan 加载前的插入位置与错误处理风格（EvidencePlanError）在此文件"}
+{"file": "../ai-native-trellis/marketplace/workflows/ai-native-harness-dev/scripts/gate_result.py", "reason": "VALID_GATES 闭集与 DEFAULT_HARD_BY_GATE 的正本——readiness id 要加在这里；append 通道与事件 schema（phase/gate/status/hard/summary）是 readiness_check 落事件的唯一合法路径"}
+{"file": "../ai-native-trellis/marketplace/workflows/ai-native-harness-dev/scripts/delivery_checklist.py", "reason": "jsonl 真实条目过滤式（L366-379 '\"_example\" not in line'）——jsonlRealEntries 探针必须与此逐字对齐；复杂任务判定口径 is_complex=design.md 存在（L340）"}

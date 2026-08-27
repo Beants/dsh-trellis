@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "task": "08-27-readiness-anchors",
+  "ts": "2026-08-27T10:14:57Z",
+  "commands": {
+    "unit": {
+      "command": "npm test",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 892
+    },
+    "integration": {
+      "command": "cd ../ai-native-trellis/marketplace/workflows/ai-native-harness-dev && python3 -m unittest discover -s tests",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 4919,
+      "metrics": {
+        "total": 176,
+        "passed": 176,
+        "failed": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "captured_task_status": "in_progress",
+  "workspace_sha256": "0a6e7595aa3088951dac4c2a5e9e1003d5faf44acbe015b9baf63c53677e3dc5",
+  "workspace_sha256_note": "SHA-256 over sorted (path, content-sha256) of all git-tracked files at snapshot time; null when git is unavailable",
+  "evidence_plan": {
+    "sha256": "5301cc671edc182b69f9700096c74d02906db4d5f58b9454b982f009f4deecc9"
+  },
+  "plan_sha256": "5301cc671edc182b69f9700096c74d02906db4d5f58b9454b982f009f4deecc9"
+}

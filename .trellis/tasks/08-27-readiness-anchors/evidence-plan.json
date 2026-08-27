@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "mode": "required",
+  "commands": [
+    {
+      "id": "unit",
+      "command": "npm test",
+      "timeout_seconds": 300
+    },
+    {
+      "id": "integration",
+      "command": "cd ../ai-native-trellis/marketplace/workflows/ai-native-harness-dev && python3 -m unittest discover -s tests",
+      "timeout_seconds": 300
+    }
+  ]
+}

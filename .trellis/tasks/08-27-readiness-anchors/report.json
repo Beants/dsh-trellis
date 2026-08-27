@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "taskNo": "08-27-readiness-anchors",
+  "projectUrl": "https://github.com/Beants/dsh-trellis",
+  "reporter": "name=Xu\ninitialized_at=2026-08-14T11:04:06.370248",
+  "taskDescription": "readiness 事件与锚点保真——1.5 门禁闭环",
+  "taskStartTime": null,
+  "taskEndTime": null,
+  "testStats": {},
+  "fixEvents": [],
+  "extra": {}
+}

@@ -1,0 +1,4 @@
+{"file": ".trellis/spec/dsh-plugin/status-data-contract.md", "reason": "check 首验对象——payload 投影字段集与取值域不得回缩；1.5 由 untracked 变 tracked 后 untracked 计数变化属预期，须在 test-report 中披露"}
+{"file": ".trellis/contracts/check.md", "reason": "check 阶段产物契约——test-report-unit.md / test-report-integration.md 的必填结构与 evidence_plan exact-id 门禁（每个 command id 必须有同 id pass 事件）"}
+{"file": "test/unit/status-source.test.mjs", "reason": "既有 279 基线的锚点单测所在——新增 UT-001..UT-006 追加于此；跑 npm test 验证零回归"}
+{"file": "../ai-native-trellis/marketplace/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py", "reason": "marketplace 侧套件——UT-007..UT-009 追加于此；python3 -m unittest discover -s tests 全绿 + diff 正本↔装副本四文件一致性（IT-004）"}

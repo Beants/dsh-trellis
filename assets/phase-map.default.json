@@ -1,5 +1,5 @@
 {
-  "_comment": "dsh-trellis 阶段模型声明文件模板（PRD R10/R11）。复制到 .trellis/phase-map.json 即生效：文件存在 = 整体替换内置默认（不是合并——缺的键就是没有，与 gates.json 同模式）。segments[].status 声明 task status → 段位映射（in_progress 段内靠 finish 相 gate/lifecycle 信号 + check 相证据细分子状态）；artifacts.base/complex/high 分级缩放（complex 在非 light 级叠加，high 再叠加）；subStates 键为机器子状态、值为展示文案；steps[] 声明该段步骤的证据锚点（R11 步骤条）：evidence.artifact/artifact2=任务目录产物存在、evidence.gatePhase=gate-result.jsonl 出现该 phase 值的事件、evidence.taskField=task.json 字段非空、evidence.taskExists=task.json 可解析、evidence.lifecycleKind=lifecycle-events.jsonl 出现该 kind 的事件（可选 anchor 收窄 human-gate、toStatus 收窄 phase-transition）；evidence 为数组=OR 语义（任一子证据命中即完成，用于给旧锚点加新证据路径而不破坏旧任务）；track:false=无锚点步骤（显示「？」态，不判定完成）。步骤结构本身解析自 workflow.md 的 `#### X.Y` 标题，map 只提供语义锚点。workflow.md 的 `## Phase N: Title` 标题用于漂移检测与 label 兜底——标题集合与 segments id 集合不一致时收件箱出现 info 告警。",
+  "_comment": "dsh-trellis 阶段模型声明文件模板（PRD R10/R11）。复制到 .trellis/phase-map.json 即生效：文件存在 = 整体替换内置默认（不是合并——缺的键就是没有，与 gates.json 同模式）。segments[].status 声明 task status → 段位映射（in_progress 段内靠 finish 相 gate/lifecycle 信号 + check 相证据细分子状态）；artifacts.base/complex/high 分级缩放（complex 在非 light 级叠加，high 再叠加）；subStates 键为机器子状态、值为展示文案；steps[] 声明该段步骤的证据锚点（R11 步骤条）：evidence.artifact/artifact2=任务目录产物存在、evidence.gatePhase=gate-result.jsonl 出现该 phase 值的事件、evidence.gateId=精确匹配某个 gate 的事件（可选 gateStatus 从属过滤，latest-wins）、evidence.jsonlRealEntries=jsonl 含 ≥1 条非 _example 种子的真实条目、evidence.taskField=task.json 字段非空、evidence.taskExists=task.json 可解析、evidence.lifecycleKind=lifecycle-events.jsonl 出现该 kind 的事件（可选 anchor 收窄 human-gate、toStatus 收窄 phase-transition）；evidence 为数组=OR 语义（任一子证据命中即完成，用于给旧锚点加新证据路径而不破坏旧任务）；无任何已识别维度的 evidence 对象不命中（不放宽）；track:false=无锚点步骤（显示「？」态，不判定完成）。步骤结构本身解析自 workflow.md 的 `#### X.Y` 标题，map 只提供语义锚点。workflow.md 的 `## Phase N: Title` 标题用于漂移检测与 label 兜底——标题集合与 segments id 集合不一致时收件箱出现 info 告警。",
   "segments": [
     {
       "id": "plan",
@@ -50,13 +50,14 @@
         },
         {
           "id": "1.2",
-          "track": false,
-          "reason": "optional，无锚点"
+          "evidence": {
+            "artifact": "research"
+          }
         },
         {
           "id": "1.3",
           "evidence": {
-            "artifact": "implement.jsonl"
+            "jsonlRealEntries": "implement.jsonl"
           }
         },
         {
@@ -73,8 +74,11 @@
         },
         {
           "id": "1.5",
-          "track": false,
-          "reason": "完成条件检查，无独立锚点"
+          "evidence": {
+            "gatePhase": "plan",
+            "gateId": "readiness",
+            "gateStatus": "pass"
+          }
         }
       ]
     },
@@ -108,9 +112,15 @@
         },
         {
           "id": "2.1a",
-          "evidence": {
-            "artifact": "baseline/before.json"
-          }
+          "evidence": [
+            {
+              "artifact": "baseline/before.json"
+            },
+            {
+              "gateId": "baseline",
+              "gateStatus": "skipped"
+            }
+          ]
         },
         {
           "id": "2.1b",
