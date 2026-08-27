@@ -293,7 +293,7 @@ const stubServices = (map) => (name) => (name in map ? map[name] : null);
 const USER_MSG = (seq, time) =>
   ev("user/message", { role: "user", content: [{ type: "text", text: "go" }], source: { kind: "user" } }, seq, time);
 
-test("UT-011 三级降级链：query 全量 / sessions 内存 / persistence 增量", () => {
+test("UT-011 三级降级链：query 全量 / sessions 内存 / persistence 增量", async () => {
   // tier 3 only: sessionQuery.readSession
   const AGENTS = { agents: { get: () => ({ status: "running" }) } };
   const q1 = createLiveProvider({
@@ -302,7 +302,7 @@ test("UT-011 三级降级链：query 全量 / sessions 内存 / persistence 增�
       sessionQuery: { readSession: () => ({ events: [USER_MSG(1, 1000), USER_MSG(2, 1100), USER_MSG(3, 1200)] }) },
     }),
   });
-  const r1 = q1.read("s-q");
+  const r1 = await q1.read("s-q");
   assert.equal(r1.available, true);
   assert.deepEqual(r1.degraded, []);
   assert.equal(r1.lastActivityAt, 1200);
@@ -321,7 +321,7 @@ test("UT-011 三级降级链：query 全量 / sessions 内存 / persistence 增�
       sessions: { get: (sid) => (sid === "s-live" ? { events: events5, header: {} } : null) },
     }),
   });
-  const r2 = q2.read("s-live");
+  const r2 = await q2.read("s-live");
   assert.equal(r2.available, true);
   assert.deepEqual(r2.degraded, []);
   assert.equal(r2.subagents.length, 1);
@@ -339,23 +339,30 @@ test("UT-011 三级降级链：query 全量 / sessions 内存 / persistence 增�
       },
     }),
   });
-  const r3 = q3.read("s-inc");
+  const r3 = await q3.read("s-inc");
   assert.equal(r3.available, true);
   assert.deepEqual(r3.degraded, []);
   assert.equal(r3.lastActivityAt, 2200);
 });
 
-test("UT-012 全部服务缺失：available=false + degraded=[session-log]，不抛", () => {
+test("UT-012 全部服务缺失：available=false + degraded=[session-log]，不抛", async () => {
   const provider = createLiveProvider({ getService: () => null });
-  const result = provider.read("s-none");
+  const result = await provider.read("s-none");
   assert.deepEqual(
     { available: result.available, degraded: result.degraded },
     { available: false, degraded: ["session-log"] },
   );
-  assert.doesNotThrow(() => provider.read("s-none"));
+  // read() is async and must REJECT as little as it throws
+  let threw = false;
+  try {
+    await provider.read("s-none");
+  } catch {
+    threw = true;
+  }
+  assert.equal(threw, false);
 });
 
-test("UT-013 count 缓存：事件数不变零重解析；+2 恰好重解析一次", () => {
+test("UT-013 count 缓存：事件数不变零重解析；+2 恰好重解析一次", async () => {
   let parseCalls = 0;
   const events = [USER_MSG(1, 1000), USER_MSG(2, 1100)];
   const sessions = { get: () => ({ events, header: {} }) };
@@ -367,24 +374,24 @@ test("UT-013 count 缓存：事件数不变零重解析；+2 恰好重解析一�
     getService: (n) => (n === "sessions" ? sessions : null),
     parse: countingParse,
   });
-  provider.read("s-cache");
+  await provider.read("s-cache");
   assert.equal(parseCalls, 1);
-  provider.read("s-cache"); // same count → cache hit, no re-parse
+  await provider.read("s-cache"); // same count → cache hit, no re-parse
   assert.equal(parseCalls, 1);
   events.push(USER_MSG(3, 1200), USER_MSG(4, 1300)); // count +2
-  provider.read("s-cache");
+  await provider.read("s-cache");
   assert.equal(parseCalls, 2);
-  provider.read("s-cache"); // new count now cached
+  await provider.read("s-cache"); // new count now cached
   assert.equal(parseCalls, 2);
 });
 
-test("UT-014 agents 不可用：agentStatus=null 且 degraded 含 agents", () => {
+test("UT-014 agents 不可用：agentStatus=null 且 degraded 含 agents", async () => {
   const provider = createLiveProvider({
     getService: stubServices({
       sessions: { get: () => ({ events: [USER_MSG(1, 1000)], header: {} }) },
     }),
   });
-  const result = provider.read("s-ag");
+  const result = await provider.read("s-ag");
   assert.equal(result.available, true);
   assert.equal(result.agentStatus, null);
   assert.ok(result.degraded.includes("agents"));
@@ -395,10 +402,10 @@ test("UT-014 agents 不可用：agentStatus=null 且 degraded 含 agents", () =>
       agents: { get: () => ({ status: "running" }) },
     }),
   });
-  assert.equal(withAgents.read("s-ag2").agentStatus, "running");
+  assert.equal((await withAgents.read("s-ag2")).agentStatus, "running");
 });
 
-test("UT-015 子会话摘要：summarizeChild 计数/当前工具/预览；读不到 → 字段缺省", () => {
+test("UT-015 子会话摘要：summarizeChild 计数/当前工具/预览；读不到 → 字段缺省", async () => {
   const childEvents = [
     ev("tool/call", { callId: "a", name: "read", arguments: '{"file_path":"/x"}' }, 1, 100),
     ev("tool/call", { callId: "b", name: "bash", arguments: '{"command":"npm test"}' }, 2, 200),
@@ -444,7 +451,7 @@ test("UT-015 子会话摘要：summarizeChild 计数/当前工具/预览；读�
       return null; // child falls through persistence/query → both missing
     },
   });
-  const live = provider.read("s-main");
+  const live = await provider.read("s-main");
   assert.equal(live.available, true);
   const entry = live.subagents.find((s) => s.childId === UUID_OK);
   assert.ok(entry, "subagent entry with childId present");
