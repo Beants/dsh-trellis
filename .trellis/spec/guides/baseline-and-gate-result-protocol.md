@@ -131,12 +131,22 @@ dashboard 等通用 consumer 读取旧任务时，缺失文件仍显示为 `unkn
 > （`lib/status-source.js` `evaluateChain`，`e.gate === node.commandId || e.gate === node.id`）。
 > 因此**命令型 gate 事件的 `gate` 值必须等于 evidence-plan 对应命令的 `id`**
 > （如本仓库 plan 的 `unit`/`api`），否则链节点永远不点亮（事故实录：08-24 落记用
-> enum 合规的 `test`/`test-api`，08-25 卡片上 `unit`/`api` 节点一直显示「必过未开始」）。
+> enum 合规的 `test`/`test-api`，08-25 卡片上 `unit`/`api` 节点一直显示「必过未开始」；
+> 08-26 复发：`bundle` 被 exit 2 拒绝，被迫手写 JSONL 行）。
 > 上表 enum 是默认词汇表；**plan 自定义命令 id 对命令型 gate 事件合法**。
-> 已知限制已修复（2026-08-25）：`gate_result.py append` 的 `VALID_GATES` 现已包含
-> per-suite plan 命令 id `unit`/`api`/`e2e`/`integration`（默认 hard=true，与
-> test 系列一致；枚举仍封闭，未知 id 照旧 exit 2）。上游 marketplace 与本地
-> `.trellis/workflows/` 副本已同步打补丁。
+> **结构性修复（2026-08-26，替代 08-25 的补丁式扩枚举）**：`gate_result.py append` 的
+> 合法 id 集合 = 内置 enum ∪ **本任务 evidence-plan.json 声明的全部 command id**
+> （`_allowed_gate_ids`，无 plan 任务回落纯 enum）。08-25 往封闭枚举里加词只治了
+> `unit`/`api`/`e2e`/`integration` 四个词，同类问题在下一个新 id（`bundle`）上立即
+> 复发——单一事实源应是任务自己的 plan，不是中央枚举。未知 id（plan 未声明）照旧
+> exit 2；plan 内 id 默认 hard=true。上游 marketplace 与本地 `.trellis/workflows/`
+> 副本已同步打补丁。
+> **交付门禁同口径硬化（2026-08-26）**：`delivery_checklist.py` 新增三条硬阻塞——
+> ① evidence-plan 每个 command id 必须有**精确同 id** 的 pass gate 事件（记成
+> enum 合规的 `test` 不再放行）；② check 阶段跑过 → `test-report-unit.md` /
+> `test-report-integration.md` 必须存在；③ implement/check 证据存在 →
+> `meta.prd_confirmed` 必须已落账。教训：**checklist 绿 ≠ 面板链绿**——两套
+> 判据必须读同一份词汇表。
 
 ## Baseline 文件 Schema
 
