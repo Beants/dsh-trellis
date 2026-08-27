@@ -16,6 +16,9 @@
  *   {type:"subagent",  entry}  live SubagentEntry (stepsPreview pre-fetched host-side)
  *   {type:"artifact",  name}   task artifact → /api/artifact → MarkdownText/plain
  *   {type:"draft",     text}   resume-draft full text (final degrade, US-006)
+ *   {type:"task"}              task content: AC checklist + Goal + journals
+ *                              (08-27-task-card-content US-004; task and
+ *                              workspaceSessions arrive as rail props)
  *
  * Every content box carries a 复制 button with double degradation
  * (rail-utils.js copyText). Visual layer: theme.js tokens only (AC14).
@@ -430,6 +433,170 @@ function DraftSlot({ text }) {
 }
 
 // ---------------------------------------------------------------------------
+// Task content slot (08-27-task-card-content US-004): AC progress + Goal
+// excerpt + journal snippets, all from the /api/status payload.
+// ---------------------------------------------------------------------------
+
+/**
+ * SELF-DRAWN AC checkbox row. ROUTE DECISION (design 适用性判断): the AC
+ * items arrive as STRUCTURED {done, text} data, not markdown source text,
+ * so they are rendered as self-drawn rows — pitfalls §6 therefore APPLIES
+ * and is honored: checkbox flexShrink:0 + text flex:1/minWidth:0, so no
+ * flex-wrap can ever squeeze the box onto its own line. The journal
+ * excerpts below are markdown SOURCE and go through the guarded host
+ * MarkdownText path instead (pitfalls §5's not-applicable route).
+ */
+function AcRow({ item }) {
+  const ok = statusTint("ok");
+  return React.createElement(
+    "div",
+    {
+      className: "tc-ac-row",
+      style: {
+        display: "flex",
+        alignItems: "flex-start",
+        gap: SPACE.sm,
+        minWidth: 0,
+      },
+    },
+    React.createElement(
+      "span",
+      {
+        "aria-hidden": "true",
+        style: {
+          width: 13,
+          height: 13,
+          boxSizing: "border-box",
+          borderRadius: 3,
+          border: `1px solid ${item.done ? ok.border : tc.hairline}`,
+          background: item.done ? ok.bg : "transparent",
+          color: ok.fg,
+          fontSize: 9,
+          lineHeight: "11px",
+          textAlign: "center",
+          marginTop: 3,
+          // pitfalls §6: the checkbox must never shrink or wrap away
+          flexShrink: 0,
+          flex: "none",
+        },
+      },
+      item.done ? "✓" : "",
+    ),
+    React.createElement(
+      "span",
+      {
+        style: {
+          // pitfalls §6: the text takes the remaining space and wraps
+          flex: 1,
+          minWidth: 0,
+          fontSize: FONT.body,
+          lineHeight: 1.5,
+          color: item.done ? tc.text2 : tc.text,
+          textDecoration: item.done ? "line-through" : "none",
+          whiteSpace: "pre-wrap",
+          wordBreak: "break-word",
+        },
+      },
+      item.text,
+    ),
+  );
+}
+
+/** Markdown body via the guarded MarkdownText path, plain-text degrade. */
+function MarkdownBody({ text }) {
+  const MarkdownText = getMarkdownText();
+  if (!text) {
+    return React.createElement(
+      "div",
+      { style: { ...PRE_STYLE, color: tc.text3 } },
+      "（空）",
+    );
+  }
+  if (MarkdownText) {
+    return React.createElement(MarkdownText, {
+      text,
+      codeLabels: { copyLabel: "复制代码", copiedLabel: "已复制" },
+    });
+  }
+  return React.createElement("div", { style: PRE_STYLE }, text);
+}
+
+function TaskContentSlot({ task, workspaceSessions }) {
+  const ac = task?.ac ?? [];
+  const journals = workspaceSessions?.journals ?? [];
+  return React.createElement(
+    React.Fragment,
+    null,
+    task?.description
+      ? React.createElement(
+          SectionBox,
+          { label: "目标（Goal 摘要）", raw: task.description },
+          React.createElement("div", { style: PRE_STYLE }, task.description),
+        )
+      : null,
+    React.createElement(
+      SectionBox,
+      {
+        label: `验收进度 · ${task?.acDone ?? 0}/${task?.acTotal ?? 0}`,
+        raw: ac.map((a) => `- [${a.done ? "x" : " "}] ${a.text}`).join("\n"),
+      },
+      ac.length > 0
+        ? React.createElement(
+            "div",
+            {
+              style: {
+                display: "flex",
+                flexDirection: "column",
+                gap: SPACE.xs,
+                minWidth: 0,
+              },
+            },
+            ac.map((a, i) => React.createElement(AcRow, { key: i, item: a })),
+          )
+        : React.createElement(
+            "div",
+            { style: { ...PRE_STYLE, color: tc.text3 } },
+            "prd.md 无验收清单（未解析到 checkbox 项）。",
+          ),
+    ),
+    workspaceSessions == null
+      ? React.createElement(
+          "div",
+          { style: { fontSize: FONT.body, color: tc.text3 } },
+          "无 workspace journal（开发者目录缺失）。",
+        )
+      : React.createElement(
+          React.Fragment,
+          null,
+          workspaceSessions.index
+            ? React.createElement(
+                SectionBox,
+                { label: "workspace 索引", raw: workspaceSessions.index },
+                React.createElement(MarkdownBody, { text: workspaceSessions.index }),
+              )
+            : null,
+          journals.length === 0
+            ? React.createElement(
+                "div",
+                { style: { fontSize: FONT.body, color: tc.text3 } },
+                "暂无 journal 文件。",
+              )
+            : journals.map((j) =>
+                React.createElement(
+                  "div",
+                  { key: j.file, className: "tc-journal-box" },
+                  React.createElement(
+                    SectionBox,
+                    { label: `${j.file} · ${j.lineCount} 行`, raw: j.excerpt },
+                    React.createElement(MarkdownBody, { text: j.excerpt }),
+                  ),
+                ),
+              ),
+        ),
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Rail shell
 // ---------------------------------------------------------------------------
 
@@ -439,10 +606,11 @@ function railTitle(content) {
   if (content.type === "subagent") return "子代理详情";
   if (content.type === "artifact") return "产物预览";
   if (content.type === "draft") return "续作草稿";
+  if (content.type === "task") return "任务详情";
   return "详情";
 }
 
-export function DetailRail({ content, onClose, cwd, taskId }) {
+export function DetailRail({ content, onClose, cwd, taskId, task, workspaceSessions }) {
   const [width, setWidth] = React.useState(readStoredWidth);
   const widthRef = React.useRef(width);
   const dragRef = React.useRef(null);
@@ -499,6 +667,8 @@ export function DetailRail({ content, onClose, cwd, taskId }) {
   else if (content.type === "artifact")
     slot = React.createElement(ArtifactSlot, { name: content.name, cwd, taskId });
   else if (content.type === "draft") slot = React.createElement(DraftSlot, { text: content.text });
+  else if (content.type === "task")
+    slot = React.createElement(TaskContentSlot, { task, workspaceSessions });
 
   return React.createElement(
     "div",

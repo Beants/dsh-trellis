@@ -1,0 +1,5 @@
+{"file": ".trellis/tasks/08-27-task-card-content/test-plan-unit.md", "reason": "UT-101~110 覆盖矩阵——check 逐条核对（含防穿越 UT-107 与 stale UT-109）"}
+{"file": ".trellis/tasks/08-27-task-card-content/test-plan-integration.md", "reason": "IT-101~105（只读不变量 grep + 产物断言 + 判定链回归）"}
+{"file": ".trellis/spec/dsh-plugin/dsh-runtime-pitfalls.md", "reason": "第 4/5/6 条：指针目录名匹配语义、MarkdownText vs 自绘勾选行的适用性判断是否按 design.md 落地（check 记录二选一）"}
+{"file": ".trellis/spec/dsh-plugin/status-data-contract.md", "reason": "新增 ac/sessions/workspaceSessions 字段不得破坏 unknown-不伪造与既有语义"}
+{"file": ".trellis/spec/dsh-plugin/client-bundle-contract.md", "reason": "lib/client.js 重建进 VCS、external 白名单不动"}

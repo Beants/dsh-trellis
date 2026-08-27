@@ -277,11 +277,14 @@ function TaskPicker({ sessionId, cwd, tasks, archiveTotal, currentTaskId, taskSo
   }
   for (const t of activeList) {
     const statusLabel = TASK_STATUS[t.status]?.label ?? t.status;
+    // sessions badge (08-27-task-card-content US-003): how many dsh sessions
+    // are bound to this task — surfaced only when non-empty.
+    const sessBadge = t.sessions?.length ? ` · ⧉ ${t.sessions.length} 会话` : "";
     options.push(
       React.createElement(
         "option",
         { key: t.id, value: t.id },
-        `${t.id}${statusLabel ? ` · ${statusLabel}` : ""}`,
+        `${t.id}${sessBadge}${statusLabel ? ` · ${statusLabel}` : ""}`,
       ),
     );
   }
@@ -2160,6 +2163,34 @@ export function WorkflowPanel(props) {
                 "手动",
               )
             : null,
+          // 任务详情 (08-27-task-card-content US-004): opens the rail's task
+          // slot — AC checklist progress (self-drawn rows), Goal excerpt and
+          // the developer's journal snippets. Read-only view.
+          React.createElement(
+            "button",
+            {
+              type: "button",
+              className: "tc-chip",
+              onClick: () => openRail({ type: "task" }),
+              title: "在侧栏查看任务详情：验收进度 / Goal 摘要 / journal 摘录",
+              style: {
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                borderRadius: RADIUS.pill,
+                padding: "3px 10px",
+                font: "inherit",
+                fontSize: FONT.body,
+                border: `1px solid ${tc.hairline}`,
+                background: "transparent",
+                color: tc.text2,
+                cursor: "pointer",
+                flex: "none",
+                whiteSpace: "nowrap",
+              },
+            },
+            "任务详情",
+          ),
           // 续作草稿 (US-006): write the resume context into the chat input
           // draft (host channel) with clipboard/rail degrades. Never sends.
           React.createElement(
@@ -2330,6 +2361,10 @@ export function WorkflowPanel(props) {
           onClose: closeRail,
           cwd,
           taskId: data.task.id,
+          // task content slot (08-27-task-card-content): the /api/status
+          // task projection (ac/description) + workspace journal snippets.
+          task: data.task,
+          workspaceSessions: data.workspaceSessions ?? null,
         })
       : null,
   );
