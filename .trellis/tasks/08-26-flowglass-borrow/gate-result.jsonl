@@ -1,2 +1,0 @@
-{"schema":1,"ts":"2026-08-26T15:02:48Z","task":"08-26-flowglass-borrow","phase":"implement","gate":"baseline","command":"baseline.py diff (before→after)","status":"pass","duration_ms":800,"hard":true,"summary":"new_failures=0 known=0 resolved=0 blocking=False","evidence":[],"new_failures":0}
-{"schema":1,"ts":"2026-08-26T15:02:48Z","task":"08-26-flowglass-borrow","phase":"check","gate":"test","command":"npm test","status":"pass","duration_ms":47000,"hard":true,"summary":"200 pass / 0 fail (unit+api, check-agent post-fix re-run)","evidence":[],"new_failures":0}
