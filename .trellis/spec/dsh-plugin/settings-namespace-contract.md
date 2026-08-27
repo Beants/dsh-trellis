@@ -44,7 +44,10 @@ createStatusRouteHandler({ mountPath, stallMinutes, circuitBreakerThreshold })  
   - `stallMinutes` / `circuitBreakerThreshold`：路由每请求读 `getConfig()` —— 即时；
   - `statusCard`：`cfg.watch` 驱动 register/dispose —— 即时挂卸；
   - `injectWorkflowState` / `workflowSectionOrder`：agent/created 时读取 ——
-    **仅新会话**（不做已注册 agent 的 disposer 追踪，明确放弃）。
+    **仅新会话**（不做已注册 agent 的 disposer 追踪，明确放弃）；
+  - `usageTelemetry`（08-27-usage-telemetry）：事件订阅在 apply 时注册一次
+    （false 时不注册）；`usage` 段每请求读 `cfg.get()` —— 关闭后下一次请求
+    即空段（热生效），重开需重启才恢复采集。
 - **浏览器半**：设置标签页经 `settingsScope` 服务（由
   `@deepseek-ai/dsh-client-ui-settings` 提供，`package.json` 的
   `dsh.client.inject` 必须声明该包）；`bind({namespace:"dsh-trellis"})` 的

@@ -1,0 +1,5 @@
+{"file": ".trellis/tasks/08-27-usage-telemetry/test-plan-unit.md", "reason": "UT-001~009 覆盖矩阵——check 阶段逐条核对实现与测试的对应关系"}
+{"file": ".trellis/tasks/08-27-usage-telemetry/test-plan-integration.md", "reason": "IT-001~005（含只读不变量 grep 与产物断言）——check 逐条核对"}
+{"file": ".trellis/spec/dsh-plugin/dsh-runtime-pitfalls.md", "reason": "第 1 条复验状态回填要求（US-001 AC4 归主会话实机做，check 时标 pending-real-machine）；第 7 条无推送通道约束"}
+{"file": ".trellis/spec/dsh-plugin/client-bundle-contract.md", "reason": "核对 lib/client.js 重建进 VCS、external 白名单未动"}
+{"file": ".trellis/spec/dsh-plugin/settings-namespace-contract.md", "reason": "核对 usageTelemetry 字段进 schema 与生效矩阵文档"}

@@ -1,0 +1,5 @@
+{"file": ".trellis/spec/dsh-plugin/dsh-runtime-pitfalls.md", "reason": "第 1/2/7 条直接约束本任务：会话身份用 exec.agent.id（sessionId 运行时 null）、ctx.fs 写入需 sandboxPolicy（本任务零写入，守护不变量）、无推送通道（usage 随既有轮询出，不新增请求）"}
+{"file": ".trellis/spec/dsh-plugin/webserver-route-contract.md", "reason": "usage 段挂在既有 /trellis-card 路由——路由注册语义、prefix 直通完整 URL、错误矩阵必须遵守"}
+{"file": ".trellis/spec/dsh-plugin/status-data-contract.md", "reason": "只新增 usage 段，不得动既有字段语义与任务 id 命名空间；readTaskMeta truthy 判定等契约不回归"}
+{"file": ".trellis/spec/dsh-plugin/client-bundle-contract.md", "reason": "src-client 改动后必须 npm run build:client 重建 lib/client.js 且产物进 VCS；external 白名单不动（零新依赖）"}
+{"file": ".trellis/spec/dsh-plugin/settings-namespace-contract.md", "reason": "新增 usageTelemetry 配置字段须走三层解析 + 生效时机矩阵（读时机=每次请求），schema 注册在 lib/settings.js"}

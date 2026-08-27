@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "task": "08-27-usage-telemetry",
+  "ts": "2026-08-27T07:48:16Z",
+  "commands": {
+    "unit": {
+      "command": "node --test test/unit/*.test.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 259
+    },
+    "api": {
+      "command": "node --test test/api/*.test.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 563
+    },
+    "pyunit": {
+      "command": "python3 -m unittest discover -s .trellis/workflows/ai-native-harness-dev/tests",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 4427
+    }
+  },
+  "captured_task_status": "in_progress",
+  "workspace_sha256": "4d5a800e84665be2c074dd74faf9c4f052845527e1050c306282fc949f71eb43",
+  "workspace_sha256_note": "SHA-256 over sorted (path, content-sha256) of all git-tracked files at snapshot time; null when git is unavailable",
+  "evidence_plan": {
+    "sha256": "a137bb50fc13750f08bb80a462f68428060c408735596cbe3fe4b703af670901"
+  },
+  "plan_sha256": "a137bb50fc13750f08bb80a462f68428060c408735596cbe3fe4b703af670901"
+}

@@ -15,6 +15,7 @@ import { useStore, useSessionFacts, usePolling } from "./hooks.js";
 import { setTaskId, refreshNow, fetchArchivePage } from "./store.js";
 import { RADIUS, SPACE, FONT, tc, statusTint, ensureStyles } from "./theme.js";
 import { LiveStrip } from "./live-strip.jsx";
+import { UsageBlock } from "./usage-block.jsx";
 import { DetailRail } from "./detail-rail.jsx";
 import { buildResumeDraft } from "./draft.js";
 import { copyText } from "./rail-utils.js";
@@ -2308,6 +2309,12 @@ export function WorkflowPanel(props) {
       { title: "最近动态" },
       React.createElement(Timeline, { rows: data.activity ?? [] }),
     ),
+    // spec / skill 使用 (08-27-usage-telemetry US-003): in-memory per-session
+    // usage section; renders only when the host sent one (trellis payloads),
+    // with explicit empty states inside.
+    data.usage
+      ? React.createElement(UsageBlock, { usage: data.usage })
+      : null,
     // 门禁与基线（默认折叠）
     React.createElement(GateDetails, {
       events: data.recentEvents ?? [],
