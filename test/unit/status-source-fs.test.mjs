@@ -1649,3 +1649,32 @@ test("UT-084 模板 ≡ 内置（剥 _comment 后 deep-equal）——补上 spec
   delete tpl._comment; // documentation-only field, intentionally file-side
   assert.deepEqual(tpl, JSON.parse(JSON.stringify(BUILTIN_PHASE_MAP)));
 });
+
+test("UT-085 evidence-stale 抑制：completed 归档冻结态不再要求重跑门禁", () => {
+  // 2026-08-27 audit anomaly ①: a post-archive evidence touch (closing
+  // addendum) postdates the last gate forever → the rule demanded a gate
+  // re-run on a read-only history view. Suppressed when status==="completed".
+  const base = {
+    baseline: null,
+    gateEvents: [],
+    chain: [],
+    circuitBreakerThreshold: 3,
+    latestGateTs: "2026-08-26T15:46:00Z",
+    phaseMapDrift: false,
+    prdMtimeMs: null,
+  };
+  const phase = {
+    step: "finish", subState: "done",
+    lastActivityAt: "2026-08-27T01:06:00Z", // ~9.3h after the last gate
+    minutesIdle: 10, stalled: false, missing: [],
+  };
+  const stale = (status) =>
+    synthesizeAttention({
+      ...base,
+      taskMeta: { dir: "/x", status, prdConfirmed: true, prdConfirmedAt: null, rollbacks: null },
+      phase,
+    }).some((a) => a.kind === "evidence-stale");
+  assert.equal(stale("completed"), false); // archived frozen view: suppressed
+  assert.equal(stale("in_progress"), true); // live task: still warns
+  assert.equal(stale(null), true); // unknown status: keep the warning (loud default)
+});

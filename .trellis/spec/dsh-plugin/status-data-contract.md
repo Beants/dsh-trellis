@@ -598,3 +598,14 @@ const { total, groups } = listArchivedTasks(cwd, { limit, offset });  // 仅此�
   降级、cap 截断、agentStatus 三态 × stalled。
 - IT-001·live…004·live（status-route.test.mjs）：live 合并/抛错隔离/
   liveExecution=false 无键/attention 追加与 +2 计数。
+
+## Known Issues（有意不修，2026-08-27 审计沉淀）
+
+- **task.json.commit 语义 = 归档时刻 HEAD**（after_archive 钩子），多提交
+  任务里可能记到 artifacts/chore 提交而非主 feat 提交（flowglass-borrow：
+  8f0e3a3 vs cb8ca86）。接受：归档时刻 HEAD 是唯一无歧义定义；两笔均为
+  本任务提交；display 只取前 7 位。引入「归档时指定」复杂度不配收益。
+- **anchor 类 lifecycle 事件（prd-confirm / triage-consent /
+  commit-confirm）依赖 agent 自觉 append**（上游协议声明的信任模型），
+  实际记录率低。时间线不显示未记录事件（by design）；delivery_checklist
+  以 WARN 级提示（不阻塞）覆盖度。
