@@ -1300,7 +1300,10 @@ test("AW-IT-002 liveExecution=false → 响应无 live 键，自然零 subagent-
 test("AW-IT-003 lifecycle-events.jsonl dispatch 打环 → rework-loop 与既有条目共存", async () => {
   const fx = makeProject();
   try {
-    const lines = ["implement", "check", "implement", "check", "implement", "check", "implement"].map(
+    // 9 events = 4 full implement↔check round-trips — the default
+    // dispatchLoopThreshold (4). liveConfig sets no dispatchLoopThreshold,
+    // so the route default applies end-to-end.
+    const lines = ["implement", "check", "implement", "check", "implement", "check", "implement", "check", "implement"].map(
       (role, i) =>
         JSON.stringify({
           schema: 1,
@@ -1322,6 +1325,7 @@ test("AW-IT-003 lifecycle-events.jsonl dispatch 打环 → rework-loop 与既有
     assert.ok(loop, "rework-loop attention item expected");
     assert.equal(loop.severity, "warning");
     assert.match(loop.title, /implement/);
+    assert.match(loop.title, /往返 4 次/);
     assert.match(loop.action, /trellis-break-loop/);
     // coexistence: pre-existing rules (e.g. no-task / ok-severity items) not crowded out
     assert.ok(payload.attention.length >= 2);

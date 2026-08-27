@@ -476,10 +476,11 @@ test("UT-019 缺省（undefined=服务不可用）行为与改动前完全一致
   }
 });
 
-// --- autowonder US-002：dispatch 环检测（AW-UT-006…010，本任务编号空间）---------
+// --- autowonder US-002：dispatch 环检测（AW-UT-006…013，本任务编号空间）---------
 
-/** Minimal synthesizeAttention input; taskMeta.dir never needs real files. */
-function awAttention(lifecycleEvents, circuitBreakerThreshold = 3) {
+/** Minimal synthesizeAttention input; taskMeta.dir never needs real files.
+ * dispatchLoopThreshold passes through undefined → synthesize default (4). */
+function awAttention(lifecycleEvents, circuitBreakerThreshold = 3, dispatchLoopThreshold) {
   return synthesizeAttention({
     taskMeta: { dir: path.join(tmpdir(), "aw-nonexistent"), status: "in_progress", prdConfirmed: true, rollbacks: null },
     baseline: null,
@@ -488,25 +489,31 @@ function awAttention(lifecycleEvents, circuitBreakerThreshold = 3) {
     phase: {},
     chain: [],
     circuitBreakerThreshold,
+    dispatchLoopThreshold,
     latestGateTs: null,
   });
 }
 
 const d = (role, status = "DONE") => ({ kind: "dispatch", payload: { role, status } });
 const alt = (roles) => roles.map((r) => d(r));
+const IC = ["implement", "check"];
 
-test("AW-UT-006 双角色严格交替长度 7 ≥ 6 → 一条 rework-loop", () => {
-  const attention = awAttention(alt(["implement", "check", "implement", "check", "implement", "check", "implement"]));
+test("AW-UT-006 双角色严格交替 ≥ 2×dispatchLoopThreshold → 一条 rework-loop", () => {
+  // 9 events = 4 full round-trips ≥ default 8-event floor
+  const attention = awAttention(alt([...IC, ...IC, ...IC, ...IC, "implement"]));
   const loops = attention.filter((a) => a.kind === "rework-loop");
   assert.equal(loops.length, 1);
   assert.match(loops[0].title, /implement/);
   assert.match(loops[0].title, /check/);
+  assert.match(loops[0].title, /往返 4 次/);
   assert.match(loops[0].action, /trellis-break-loop/);
   assert.equal(loops[0].severity, "warning");
 });
 
-test("AW-UT-007 交替长度 3 < 6 → 不出 rework-loop", () => {
-  const attention = awAttention(alt(["implement", "check", "implement"]));
+test("AW-UT-007 默认噪声底线：3 轮健康往返（7 事件）不再告警", () => {
+  // 2026-08-27 decoupling regression: the old shared knob (3 round-trips)
+  // lit a false warning on healthy implement↔check tasks
+  const attention = awAttention(alt([...IC, ...IC, ...IC, "implement"]));
   assert.equal(attention.filter((a) => a.kind === "rework-loop").length, 0);
 });
 
@@ -530,11 +537,32 @@ test("AW-UT-009 无 dispatch（空数组与缺省参）→ 输出与不传时逐
 });
 
 test("AW-UT-010 环被打断消失：尾部追加非交替角色后零条目；规则互不干扰", () => {
-  const loop = ["implement", "check", "implement", "check", "implement", "check", "implement"];
-  const broken = awAttention([...alt(loop), d("research", "DONE")]);
+  const loop = [...IC, ...IC, ...IC, "implement"];
+  const broken = awAttention([...alt(loop), d("research", "DONE")], 3, 3);
   assert.equal(broken.filter((a) => a.kind === "rework-loop").length, 0);
   // one event's DONE (non-BLOCKED) never produces a blocked-run
-  const plainLoop = awAttention(alt(loop));
+  const plainLoop = awAttention(alt(loop), 3, 3);
   assert.ok(plainLoop.some((a) => a.kind === "rework-loop"));
   assert.equal(plainLoop.filter((a) => a.kind === "dispatch-blocked-run").length, 0);
+});
+
+test("AW-UT-011 dispatchLoopThreshold 显式设 3 → 7 事件（3 轮）恢复告警（旋钮可调）", () => {
+  const attention = awAttention(alt([...IC, ...IC, ...IC, "implement"]), 3, 3);
+  const loops = attention.filter((a) => a.kind === "rework-loop");
+  assert.equal(loops.length, 1);
+  assert.match(loops[0].title, /往返 3 次/);
+});
+
+test("AW-UT-012 解耦：circuitBreakerThreshold=10 不再抬高打环门槛", () => {
+  // cb=10 + dispatch=3: the 7-event loop fires despite the high breaker
+  const attention = awAttention(alt([...IC, ...IC, ...IC, "implement"]), 10, 3);
+  assert.ok(attention.some((a) => a.kind === "rework-loop"));
+});
+
+test("AW-UT-013 解耦：Rule A 仍走 circuitBreakerThreshold，不受 dispatchLoopThreshold 影响", () => {
+  const events = [d("check", "BLOCKED"), d("check", "BLOCKED"), d("check", "BLOCKED")];
+  // high dispatch threshold must not silence the 3-run blocked suffix
+  const attention = awAttention(events, 3, 10);
+  assert.ok(attention.some((a) => a.kind === "dispatch-blocked-run"));
+  assert.equal(attention.filter((a) => a.kind === "rework-loop").length, 0);
 });
