@@ -1,0 +1,2 @@
+{"file": ".trellis/spec/dsh-plugin/index.md", "reason": "核对文件表新增行存在且「AI 何时读」列指明触发时机（US-001 AC4）"}
+{"file": "README.md", "reason": "核对「搭配 dsh-trellis-dashboard」章节位置（上游配合章节之前）、篇幅 ≤25 行、未实机断言已标注（US-002 AC1/AC2）"}
