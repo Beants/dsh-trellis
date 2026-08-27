@@ -1,17 +1,22 @@
 {
-  "_comment": "dsh-trellis 阶段模型声明文件模板（PRD R10/R11）。复制到 .trellis/phase-map.json 即生效：文件存在 = 整体替换内置默认（不是合并——缺的键就是没有，与 gates.json 同模式）。segments[].status 声明 task status → 段位映射（in_progress 段内靠 finish 相 gate/lifecycle 信号 + check 相证据细分子状态）；artifacts.base/complex/high 分级缩放（complex 在非 light 级叠加，high 再叠加）；subStates 键为机器子状态、值为展示文案；steps[] 声明该段步骤的证据锚点（R11 步骤条）：evidence.artifact/artifact2=任务目录产物存在、evidence.gatePhase=gate-result.jsonl 出现该 phase 值的事件、evidence.taskField=task.json 字段非空、evidence.taskExists=task.json 可解析；track:false=无锚点步骤（显示「？」态，不判定完成）。步骤结构本身解析自 workflow.md 的 `#### X.Y` 标题，map 只提供语义锚点。workflow.md 的 `## Phase N: Title` 标题用于漂移检测与 label 兜底——标题集合与 segments id 集合不一致时收件箱出现 info 告警。",
+  "_comment": "dsh-trellis 阶段模型声明文件模板（PRD R10/R11）。复制到 .trellis/phase-map.json 即生效：文件存在 = 整体替换内置默认（不是合并——缺的键就是没有，与 gates.json 同模式）。segments[].status 声明 task status → 段位映射（in_progress 段内靠 finish 相 gate/lifecycle 信号 + check 相证据细分子状态）；artifacts.base/complex/high 分级缩放（complex 在非 light 级叠加，high 再叠加）；subStates 键为机器子状态、值为展示文案；steps[] 声明该段步骤的证据锚点（R11 步骤条）：evidence.artifact/artifact2=任务目录产物存在、evidence.gatePhase=gate-result.jsonl 出现该 phase 值的事件、evidence.taskField=task.json 字段非空、evidence.taskExists=task.json 可解析、evidence.lifecycleKind=lifecycle-events.jsonl 出现该 kind 的事件（可选 anchor 收窄 human-gate、toStatus 收窄 phase-transition）；evidence 为数组=OR 语义（任一子证据命中即完成，用于给旧锚点加新证据路径而不破坏旧任务）；track:false=无锚点步骤（显示「？」态，不判定完成）。步骤结构本身解析自 workflow.md 的 `#### X.Y` 标题，map 只提供语义锚点。workflow.md 的 `## Phase N: Title` 标题用于漂移检测与 label 兜底——标题集合与 segments id 集合不一致时收件箱出现 info 告警。",
   "segments": [
     {
       "id": "plan",
       "label": "规划",
       "order": 1,
-      "status": ["planning"],
+      "status": [
+        "planning"
+      ],
       "subStates": {
         "awaiting-prd": "待确认 PRD",
         "prd-confirmed": "PRD 已确认"
       },
       "artifacts": {
-        "base": ["prd.md", "baseline/before.json"],
+        "base": [
+          "prd.md",
+          "baseline/before.json"
+        ],
         "complex": [
           "design.md",
           "implement.md",
@@ -19,55 +24,155 @@
           "test-plan-integration.md",
           "acceptance-matrix.md"
         ],
-        "high": ["verification-contract.json"]
+        "high": [
+          "verification-contract.json"
+        ]
       },
       "steps": [
-        { "id": "1.0", "evidence": { "taskExists": true } },
-        { "id": "1.1", "evidence": { "artifact": "prd.md" } },
-        { "id": "1.1b", "evidence": { "artifact": "test-plan-unit.md", "artifact2": "test-plan-integration.md" } },
-        { "id": "1.2", "track": false, "reason": "optional，无锚点" },
-        { "id": "1.3", "evidence": { "artifact": "implement.jsonl" } },
-        { "id": "1.4", "evidence": { "artifact": "baseline/before.json" } },
-        { "id": "1.5", "track": false, "reason": "完成条件检查，无独立锚点" }
+        {
+          "id": "1.0",
+          "evidence": {
+            "taskExists": true
+          }
+        },
+        {
+          "id": "1.1",
+          "evidence": {
+            "artifact": "prd.md"
+          }
+        },
+        {
+          "id": "1.1b",
+          "evidence": {
+            "artifact": "test-plan-unit.md",
+            "artifact2": "test-plan-integration.md"
+          }
+        },
+        {
+          "id": "1.2",
+          "track": false,
+          "reason": "optional，无锚点"
+        },
+        {
+          "id": "1.3",
+          "evidence": {
+            "artifact": "implement.jsonl"
+          }
+        },
+        {
+          "id": "1.4",
+          "evidence": [
+            {
+              "artifact": "baseline/before.json"
+            },
+            {
+              "lifecycleKind": "human-gate",
+              "anchor": "activation-approval"
+            }
+          ]
+        },
+        {
+          "id": "1.5",
+          "track": false,
+          "reason": "完成条件检查，无独立锚点"
+        }
       ]
     },
     {
       "id": "execute",
       "label": "执行",
       "order": 2,
-      "status": ["in_progress"],
+      "status": [
+        "in_progress"
+      ],
       "subStates": {
         "implementing": "实现中",
         "checking": "质量检查"
       },
       "artifacts": {
-        "base": ["baseline/after.json", "baseline/diff.json", "test-report-unit.md"],
-        "complex": ["test-report-integration.md"]
+        "base": [
+          "baseline/after.json",
+          "baseline/diff.json",
+          "test-report-unit.md"
+        ],
+        "complex": [
+          "test-report-integration.md"
+        ]
       },
       "steps": [
-        { "id": "2.1", "evidence": { "gatePhase": "implement" } },
-        { "id": "2.1a", "evidence": { "artifact": "baseline/before.json" } },
-        { "id": "2.1b", "evidence": { "gatePhase": "check" } },
-        { "id": "2.2", "evidence": { "gatePhase": "check", "artifact": "test-report-unit.md" } },
-        { "id": "2.2b", "track": false, "reason": "conditional，无锚点" },
-        { "id": "2.3", "track": false, "reason": "on demand" }
+        {
+          "id": "2.1",
+          "evidence": {
+            "gatePhase": "implement"
+          }
+        },
+        {
+          "id": "2.1a",
+          "evidence": {
+            "artifact": "baseline/before.json"
+          }
+        },
+        {
+          "id": "2.1b",
+          "evidence": {
+            "gatePhase": "check"
+          }
+        },
+        {
+          "id": "2.2",
+          "evidence": {
+            "gatePhase": "check",
+            "artifact": "test-report-unit.md"
+          }
+        },
+        {
+          "id": "2.2b",
+          "track": false,
+          "reason": "conditional，无锚点"
+        },
+        {
+          "id": "2.3",
+          "track": false,
+          "reason": "on demand"
+        }
       ]
     },
     {
       "id": "finish",
       "label": "收尾",
       "order": 3,
-      "status": ["completed"],
+      "status": [
+        "completed"
+      ],
       "subStates": {
         "finishing": "收尾中",
         "done": "已完成"
       },
       "artifacts": {},
       "steps": [
-        { "id": "3.2", "track": false, "reason": "on demand" },
-        { "id": "3.3", "track": false, "reason": "spec 产物在 .trellis/spec/，任务目录无锚点" },
-        { "id": "3.4", "evidence": { "taskField": "commit" } },
-        { "id": "3.5", "track": false, "reason": "对话型" }
+        {
+          "id": "3.2",
+          "track": false,
+          "reason": "on demand"
+        },
+        {
+          "id": "3.3",
+          "track": false,
+          "reason": "spec 产物在 .trellis/spec/，任务目录无锚点"
+        },
+        {
+          "id": "3.4",
+          "evidence": {
+            "taskField": "commit"
+          }
+        },
+        {
+          "id": "3.5",
+          "evidence": {
+            "lifecycleKind": "phase-transition",
+            "toStatus": "completed"
+          }
+        }
       ]
     }
   ]

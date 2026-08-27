@@ -520,11 +520,19 @@ const { total, groups } = listArchivedTasks(cwd, { limit, offset });  // 仅此�
   `派发 ${role} · ${status}` / `咨询 ${channel}`）。rail 颜色：👤/💬 info、
   🤖 accent。
 - **锚点第五类 lifecycleKind**：stepAnchorHit 支持
-  `evidence: { lifecycleKind, anchor? }`——匹配 `parseLifecycleEvents`
-  归一后的事件（kind 相等 + 可选 payload.anchor 过滤）；与其他锚点维度
-  合取。对话型步骤（原 track:false「？」）在 agent 落了对应事件后自动判
-  done。传参链：deriveSteps ← buildPhases ← computeStatus 的
-  lifecycleEvents。
+  `evidence: { lifecycleKind, anchor?, toStatus? }`——匹配
+  `parseLifecycleEvents` 归一后的事件（kind 相等 + 可选 payload.anchor
+  收窄 human-gate + 可选 payload.toStatus 收窄 phase-transition）；同一条
+  evidence 内其他维度合取。**evidence 为数组 = OR 语义**：任一子证据命中
+  即 done——给旧锚点加新证据路径（如 hook 事件）而不破坏旧任务。对话型
+  步骤（原 track:false「？」）在 agent/hook 落了对应事件后自动判 done。
+  传参链：deriveSteps ← buildPhases ← computeStatus 的 lifecycleEvents。
+- **内置 map 接线（2026-08-26）**：1.4 = OR[before.json 产物，
+  human-gate(activation-approval)]（not_applicable evidence plan 的任务走
+  事件路径）；3.5 = phase-transition(toStatus:completed)（after_archive
+  钩子产出）——hook 已接线的项目归档即 done；未接线项目读作 pending
+  （可见的接线提示，宁可吵原则）。真实数据对照：hook 后归档的
+  flowglass-borrow 3.5=done，hook 前归档的 archive-on-demand 3.5=pending。
 - **hoist 字段全集**：verdict / mode / node / gate / fromStatus / toStatus /
   anchor / role / status（dispatch 的 worker 交接状态，与 gate status 不同
   物）/ channel / topic。
@@ -547,6 +555,11 @@ const { total, groups } = listArchivedTasks(cwd, { limit, offset });  // 仅此�
 
 - UT-080：lifecycleKind 命中 / anchor 过滤不命中 / 无事件不命中。
 - UT-081：三类新事件的时间线渲染（summary 优先 + hoist 兜底文案）。
+- UT-082：evidence 数组 OR 语义（双路径各自命中 / 双缺 / anchor 收窄）。
+- UT-083：toStatus 收窄（激活转换不满足 completed；archive 事件满足）+
+  内置 3.5 接线端到端。
+- UT-084：assets/phase-map.default.json 剥 _comment 后 ≡ BUILTIN_PHASE_MAP
+  deep-equal——补上 spec 早已声称却一直缺失的模板漂移守卫。
 
 ## Scenario: /api/status 的 live 段与判活精化（08-26-flowglass-borrow）
 

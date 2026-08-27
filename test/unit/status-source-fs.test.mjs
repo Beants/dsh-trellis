@@ -4,9 +4,10 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, utimesSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   BUILTIN_PHASE_MAP,
   buildActivity,
@@ -1583,4 +1584,68 @@ test("UT-081 时间线渲染 human-gate / dispatch / consult（顶层字段 hois
   assert.equal(byIcon["👤"].text, "用户批准 prd"); // summary wins
   assert.match(byIcon["🤖"].text, /派发 implement · DONE/); // fallback label
   assert.match(byIcon["💬"].text, /咨询 teacher/);
+});
+
+test("UT-082 evidence 数组 = OR 语义：任一子证据命中即 done", () => {
+  // 2026-08-26: array evidence lets a step gain a new producer (e.g. the
+  // lifecycle hook) without breaking tasks archived before it existed.
+  const mapSteps = [
+    { id: "9.1", evidence: [{ artifact: "legacy.md" }, { lifecycleKind: "human-gate", anchor: "prd-confirm" }] },
+  ];
+  const wfSteps = [{ id: "9.1", label: "or", meta: null, phaseNum: 9 }];
+  const run = ({ artifacts = [], events = [] } = {}) => {
+    const fx = makeTrellis({ tasks: { t: { id: "t", status: "in_progress" } } });
+    try {
+      const taskDir = path.join(fx.cwd, ".trellis", "tasks", "t");
+      for (const a of artifacts) writeFileSync(path.join(taskDir, a), "x");
+      const rows = deriveSteps({
+        workflowSteps: wfSteps,
+        mapSteps,
+        activeSegment: { id: "seg9", order: 9 },
+        taskDir,
+        taskJson: null,
+        gateEvents: [],
+        lifecycleEvents: parseLifecycleEvents(events.map((e) => JSON.stringify(e)).join("\n")),
+        grade: "light",
+      });
+      return rows[0].state;
+    } finally {
+      fx.cleanup();
+    }
+  };
+  assert.notEqual(run(), "done"); // neither branch (single tracked step reads current)
+  assert.equal(run({ artifacts: ["legacy.md"] }), "done"); // legacy branch
+  assert.equal(run({ events: [{ kind: "human-gate", ts: "t", anchor: "prd-confirm" }] }), "done"); // event branch
+  assert.notEqual(run({ events: [{ kind: "human-gate", ts: "t", anchor: "other" }] }), "done"); // anchor narrows
+});
+
+test("UT-083 toStatus 收窄 + 内置 3.5 挂 archive 事件", () => {
+  // activation transition must NOT satisfy toStatus:"completed" — only the
+  // archive hook's in_progress→completed does.
+  const run = (events) =>
+    deriveSteps({
+      workflowSteps: [{ id: "3.5", label: "收尾提醒", meta: null, phaseNum: 3 }],
+      mapSteps: BUILTIN_PHASE_MAP.segments.find((s) => s.id === "finish").steps,
+      activeSegment: { id: "finish", order: 3 },
+      taskDir: "/nonexistent",
+      taskJson: { id: "t", status: "completed" },
+      gateEvents: [],
+      lifecycleEvents: parseLifecycleEvents(events.map((e) => JSON.stringify(e)).join("\n")),
+      grade: "light",
+    }).find((s) => s.id === "3.5").state;
+  // no event → not done (hook not fired / not wired; reads current)
+  assert.notEqual(run([]), "done");
+  // activation transition ≠ archive transition
+  assert.notEqual(run([{ kind: "phase-transition", ts: "t1", fromStatus: "planning", toStatus: "in_progress" }]), "done");
+  // the archive hook's event → done
+  assert.equal(run([{ kind: "phase-transition", ts: "t2", fromStatus: "in_progress", toStatus: "completed" }]), "done");
+});
+
+test("UT-084 模板 ≡ 内置（剥 _comment 后 deep-equal）——补上 spec 声称却缺失的守卫", () => {
+  const tpl = JSON.parse(readFileSync(
+    path.join(path.dirname(fileURLToPath(import.meta.url)), "../../assets/phase-map.default.json"),
+    "utf8",
+  ));
+  delete tpl._comment; // documentation-only field, intentionally file-side
+  assert.deepEqual(tpl, JSON.parse(JSON.stringify(BUILTIN_PHASE_MAP)));
 });
