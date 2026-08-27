@@ -1,0 +1,3 @@
+{"file": ".trellis/tasks/08-27-contract-duality-tests/test-plan-unit.md", "reason": "UT-401~406 交付矩阵——check 逐条核对提取器自测与豁免清单机制"}
+{"file": ".trellis/spec/dsh-plugin/client-bundle-contract.md", "reason": "核对对偶面确实以构建产物为源（防测成 src-client 假绿）"}
+{"file": ".trellis/spec/guides/index.md", "reason": "spec-consistency 双向完整性断言的对象之一——自身必须先通过该测试"}
