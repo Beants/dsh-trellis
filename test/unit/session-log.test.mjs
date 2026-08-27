@@ -490,3 +490,56 @@ test("UT-016 序列化 cap：预览截短 + 砍至最近 5 条 + live-truncated 
   assert.deepEqual(small.degraded, []);
   assert.equal(small.available, true);
 });
+
+// --- autowonder US-001：subagent-stall 检测（UT-001…004，本任务编号空间）--------
+
+const stallParse = (calls) => ({
+  subagentCalls: calls,
+  retries: [],
+  interrupted: [],
+  finalized: [],
+});
+
+test("AW-UT-001 running 超 stallMinutes 产出且仅产出一条 subagent-stall", () => {
+  const parse = stallParse([
+    { seq: 7, status: "running", startedMs: 1000 * 60 * 20, inPreview: "研究 spec 索引" },
+  ]);
+  const items = buildLiveAttentionItems(parse, { nowMs: 1000 * 60 * 40, stallMinutes: 15 });
+  const stalls = items.filter((i) => i.kind === "subagent-stall");
+  assert.equal(stalls.length, 1);
+  assert.deepEqual(stalls[0], {
+    kind: "subagent-stall",
+    turn: null,
+    step: 7,
+    minutes: 20,
+    inPreview: "研究 spec 索引",
+    childId: null,
+  });
+});
+
+test("AW-UT-002 已完成（done/error）派发不产出 subagent-stall", () => {
+  const parse = stallParse([
+    { seq: 7, status: "done", startedMs: 0 },
+    { seq: 8, status: "error", startedMs: 0 },
+  ]);
+  const items = buildLiveAttentionItems(parse, { nowMs: Number.MAX_SAFE_INTEGER });
+  assert.equal(items.filter((i) => i.kind === "subagent-stall").length, 0);
+});
+
+test("AW-UT-003 startedMs null 跳过（不抛异常）", () => {
+  const parse = stallParse([{ seq: 8, status: "running", startedMs: null }]);
+  let items;
+  assert.doesNotThrow(() => {
+    items = buildLiveAttentionItems(parse, { nowMs: Date.now() });
+  });
+  assert.equal(items.filter((i) => i.kind === "subagent-stall").length, 0);
+});
+
+test("AW-UT-004 不传 opts 向后兼容：无 nowMs 则零 stall 条目，既有行为不变", () => {
+  const parse = stallParse([{ seq: 9, status: "running", startedMs: 1 }]);
+  let items;
+  assert.doesNotThrow(() => {
+    items = buildLiveAttentionItems(parse);
+  });
+  assert.ok(!items.some((i) => i.kind === "subagent-stall"));
+});

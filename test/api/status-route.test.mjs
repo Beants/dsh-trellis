@@ -1187,6 +1187,9 @@ test("IT-004·live attention 追加与 ⚠N 计数：llm-retry/generation-interr
       liveProvider: {
         read: () => ({
           ...structuredClone(LIVE_STUB),
+          // settle the running subagent so ONLY the retry/interrupt items
+          // count (+2); its stall item is AW-IT-001's own contract.
+          subagents: [{ ...structuredClone(LIVE_STUB).subagents[0], status: "done" }],
           retries: [
             { turn: 1, step: 0, retry: 1, maxRetries: 3, code: "429", atMs: 1, startedAt: 1 },
             { turn: 1, step: 0, retry: 2, maxRetries: 3, code: "429", atMs: 2, startedAt: 2 },
@@ -1215,6 +1218,113 @@ test("IT-004·live attention 追加与 ⚠N 计数：llm-retry/generation-interr
     // info-level agent-running (if ever present) is excluded from the count
     // metric by construction — assert none fires in this non-stalled fixture
     assert.ok(!withLive.attention.some((a) => a.kind === "agent-running"));
+  } finally {
+    rmSync(fx.cwd, { recursive: true, force: true });
+  }
+});
+
+// --- autowonder US-001/US-002 集成（AW-IT-001…003，本任务编号空间）---------------
+
+const STALL_LIVE_STUB = {
+  ...structuredClone(LIVE_STUB),
+  subagents: [
+    {
+      seq: 7,
+      name: "subagent",
+      kind: "trellis",
+      status: "running",
+      startedMs: Date.now() - 20 * 60000,
+      durMs: null,
+      inPreview: "实现滞留检测",
+      childId: null,
+    },
+  ],
+};
+
+test("AW-IT-001 /api/status 端到端产出 subagent-stall：字段精确 + 同数据不重复", async () => {
+  const fx = makeProject();
+  try {
+    let calls = 0;
+    const handler = createStatusRouteHandler({
+      mountPath: "/trellis-card",
+      getConfig: liveConfig,
+      liveProvider: {
+        read: () => {
+          calls += 1;
+          return structuredClone(STALL_LIVE_STUB);
+        },
+      },
+    });
+    const url = `/trellis-card/api/status?cwd=${encodeURIComponent(fx.cwd)}&sessionId=S1`;
+    const payload = JSON.parse((await dispatch(handler, url)).body);
+    assert.equal(payload.live.available, true);
+    const stalls = payload.attention.filter((a) => a.kind === "subagent-stall");
+    assert.equal(stalls.length, 1);
+    const stall = stalls[0];
+    assert.equal(stall.severity, "warning");
+    assert.equal(stall.turn, null);
+    assert.equal(stall.step, 7);
+    assert.match(stall.title, /^子代理运行超 \d+ 分钟：实现滞留检测$/);
+    assert.equal(stall.action, "确认子代理是否仍在推进；无响应则介入或中断");
+    assert.equal(stall.evidence, "会话日志 tool/call startedMs");
+    // second poll over identical data → still exactly one item (dedupe key kind+step)
+    await dispatch(handler, url);
+    assert.equal(calls, 2);
+    const payload2 = JSON.parse((await dispatch(handler, url)).body);
+    assert.equal(payload2.attention.filter((a) => a.kind === "subagent-stall").length, 1);
+  } finally {
+    rmSync(fx.cwd, { recursive: true, force: true });
+  }
+});
+
+test("AW-IT-002 liveExecution=false → 响应无 live 键，自然零 subagent-stall", async () => {
+  const fx = makeProject();
+  try {
+    const handler = createStatusRouteHandler({
+      mountPath: "/trellis-card",
+      getConfig: () => ({ stallMinutes: 15, circuitBreakerThreshold: 3, liveExecution: false }),
+      liveProvider: { read: () => structuredClone(STALL_LIVE_STUB) },
+    });
+    const res = await dispatch(
+      handler,
+      `/trellis-card/api/status?cwd=${encodeURIComponent(fx.cwd)}&sessionId=S1`,
+    );
+    const payload = JSON.parse(res.body);
+    assert.equal(Object.prototype.hasOwnProperty.call(payload, "live"), false);
+    assert.ok(!payload.attention.some((a) => a.kind === "subagent-stall"));
+  } finally {
+    rmSync(fx.cwd, { recursive: true, force: true });
+  }
+});
+
+test("AW-IT-003 lifecycle-events.jsonl dispatch 打环 → rework-loop 与既有条目共存", async () => {
+  const fx = makeProject();
+  try {
+    const lines = ["implement", "check", "implement", "check", "implement", "check", "implement"].map(
+      (role, i) =>
+        JSON.stringify({
+          schema: 1,
+          ts: new Date(Date.parse("2026-08-27T00:00:00Z") + i * 60000).toISOString(),
+          task: "08-24-demo",
+          kind: "dispatch",
+          data: { role, status: role === "check" ? "DONE" : "DONE" },
+        }),
+    );
+    writeFileSync(path.join(fx.taskDir, "lifecycle-events.jsonl"), lines.join("\n") + "\n");
+    const handler = createStatusRouteHandler({ mountPath: "/trellis-card", getConfig: liveConfig });
+    const res = await dispatch(
+      handler,
+      `/trellis-card/api/status?cwd=${encodeURIComponent(fx.cwd)}&sessionId=S1`,
+    );
+    assert.equal(res.statusCode, 200);
+    const payload = JSON.parse(res.body);
+    const loop = payload.attention.find((a) => a.kind === "rework-loop");
+    assert.ok(loop, "rework-loop attention item expected");
+    assert.equal(loop.severity, "warning");
+    assert.match(loop.title, /implement/);
+    assert.match(loop.action, /trellis-break-loop/);
+    // coexistence: pre-existing rules (e.g. no-task / ok-severity items) not crowded out
+    assert.ok(payload.attention.length >= 2);
   } finally {
     rmSync(fx.cwd, { recursive: true, force: true });
   }

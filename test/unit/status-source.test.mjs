@@ -475,3 +475,66 @@ test("UT-019 缺省（undefined=服务不可用）行为与改动前完全一致
     fx.cleanup();
   }
 });
+
+// --- autowonder US-002：dispatch 环检测（AW-UT-006…010，本任务编号空间）---------
+
+/** Minimal synthesizeAttention input; taskMeta.dir never needs real files. */
+function awAttention(lifecycleEvents, circuitBreakerThreshold = 3) {
+  return synthesizeAttention({
+    taskMeta: { dir: path.join(tmpdir(), "aw-nonexistent"), status: "in_progress", prdConfirmed: true, rollbacks: null },
+    baseline: null,
+    gateEvents: [],
+    lifecycleEvents,
+    phase: {},
+    chain: [],
+    circuitBreakerThreshold,
+    latestGateTs: null,
+  });
+}
+
+const d = (role, status = "DONE") => ({ kind: "dispatch", payload: { role, status } });
+const alt = (roles) => roles.map((r) => d(r));
+
+test("AW-UT-006 双角色严格交替长度 7 ≥ 6 → 一条 rework-loop", () => {
+  const attention = awAttention(alt(["implement", "check", "implement", "check", "implement", "check", "implement"]));
+  const loops = attention.filter((a) => a.kind === "rework-loop");
+  assert.equal(loops.length, 1);
+  assert.match(loops[0].title, /implement/);
+  assert.match(loops[0].title, /check/);
+  assert.match(loops[0].action, /trellis-break-loop/);
+  assert.equal(loops[0].severity, "warning");
+});
+
+test("AW-UT-007 交替长度 3 < 6 → 不出 rework-loop", () => {
+  const attention = awAttention(alt(["implement", "check", "implement"]));
+  assert.equal(attention.filter((a) => a.kind === "rework-loop").length, 0);
+});
+
+test("AW-UT-008 末尾同 role 连续 BLOCKED 3 条 → dispatch-blocked-run（title 含角色与次数）", () => {
+  const events = [d("implement", "DONE"), d("check", "BLOCKED"), d("check", "BLOCKED"), d("check", "BLOCKED")];
+  const attention = awAttention(events);
+  const runs = attention.filter((a) => a.kind === "dispatch-blocked-run");
+  assert.equal(runs.length, 1);
+  assert.match(runs[0].title, /check/);
+  assert.match(runs[0].title, /BLOCKED 3 次/);
+  assert.equal(runs[0].severity, "warning");
+});
+
+test("AW-UT-009 无 dispatch（空数组与缺省参）→ 输出与不传时逐字节一致", () => {
+  const withEmpty = awAttention([]);
+  const viaParse = awAttention(parseLifecycleEvents(""));
+  assert.equal(JSON.stringify(withEmpty), JSON.stringify(viaParse));
+  // and the legacy default-param call stays byte-identical across both rules
+  const noDispatchOtherKinds = awAttention([d("research", "NEEDS_CONTEXT"), d("verify", "DONE_WITH_CONCERNS")]);
+  assert.ok(!noDispatchOtherKinds.some((a) => a.kind === "rework-loop" || a.kind === "dispatch-blocked-run"));
+});
+
+test("AW-UT-010 环被打断消失：尾部追加非交替角色后零条目；规则互不干扰", () => {
+  const loop = ["implement", "check", "implement", "check", "implement", "check", "implement"];
+  const broken = awAttention([...alt(loop), d("research", "DONE")]);
+  assert.equal(broken.filter((a) => a.kind === "rework-loop").length, 0);
+  // one event's DONE (non-BLOCKED) never produces a blocked-run
+  const plainLoop = awAttention(alt(loop));
+  assert.ok(plainLoop.some((a) => a.kind === "rework-loop"));
+  assert.equal(plainLoop.filter((a) => a.kind === "dispatch-blocked-run").length, 0);
+});
