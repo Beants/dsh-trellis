@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "taskNo": "08-27-autowonder-borrow",
+  "projectUrl": "https://github.com/Beants/dsh-trellis",
+  "reporter": "name=Xu\ninitialized_at=2026-08-14T11:04:06.370248",
+  "taskDescription": "AutoWonder 借鉴落地：插件滞留/环检测 + 工作流模板归因账本/采纳协议/handoff 语义",
+  "taskStartTime": null,
+  "taskEndTime": null,
+  "testStats": {},
+  "fixEvents": [],
+  "extra": {},
+  "lifecycle": {
+    "humanGates": {
+      "total": 2,
+      "byAnchor": {
+        "other": 2
+      }
+    },
+    "dispatches": {
+      "total": 3,
+      "byRole": {
+        "implement": 2,
+        "check": 1
+      },
+      "blocked": 0
+    },
+    "phases": [
+      {
+        "status": "in_progress",
+        "enteredAt": "2026-08-27T03:00:50Z"
+      }
+    ]
+  }
+}

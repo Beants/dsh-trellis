@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "task": "08-27-autowonder-borrow",
+  "before": "baseline/before.json",
+  "after": "baseline/after.json",
+  "new_failures": [],
+  "known_failures": [
+    "[pyunit] AssertionError: 'required test gate not found (need >=1 pass of test/test-api/test-e2e)' not found in ['meta.prd_confirmed not set — run gate_prd_confirm.py --confirm after the user approves the plan'",
+    "[pyunit] AssertionError: Lists differ: ['meta.prd_confirmed not set — run gate_pr[239 chars]an)'] != []",
+    "[pyunit] FAIL: test_delivery_accepts_complete_required_evidence_chain (test_workflow_runtime.WorkflowRuntimeTest.test_delivery_accepts_complete_required_evidence_chain)",
+    "[pyunit] FAIL: test_delivery_blocks_hard_failures_and_accepts_clean_baseline (test_workflow_runtime.WorkflowRuntimeTest.test_delivery_blocks_hard_failures_and_accepts_clean_baseline)",
+    "[pyunit] FAIL: test_delivery_test_gate_requires_zero_new_failures (test_workflow_runtime.WorkflowRuntimeTest.test_delivery_test_gate_requires_zero_new_failures)",
+    "[pyunit] FAILED (failures=3)",
+    "[pyunit] File \"/Users/xu/Documents/Projects/dsh-trellis/.trellis/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py\", line 456, in test_delivery_blocks_hard_failures_and_accepts_clean_baseline",
+    "[pyunit] File \"/Users/xu/Documents/Projects/dsh-trellis/.trellis/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py\", line 542, in test_delivery_test_gate_requires_zero_new_failures",
+    "[pyunit] new_failures=0 known_failures=1 resolved_failures=0 blocking=False"
+  ],
+  "resolved_failures": [
+    "[pyunit] .........error: --metrics is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+    "[pyunit] {\"error\": \"Not a valid task directory (no task.json): /var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpgxinvd9u/.trellis/tasks/sample\"}"
+  ],
+  "blocking": false,
+  "adjudication": {
+    "by": "main session",
+    "ts": "2026-08-27",
+    "ref": "lifecycle-events.jsonl human-gate anchor=other (2.1b 基线 diff 裁定)",
+    "substance": "5 条 stderr 行级噪声（CLI 校验测试预期输出×3 + 临时目录路径非确定性×2）；FAILED (failures=3) 与 FAIL 标识符 before/after 逐一相同；真实新失败=0",
+    "raw_new_failures_preserved": []
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "task": "08-27-autowonder-borrow",
+  "ts": "2026-08-27T03:03:10Z",
+  "commands": {
+    "unit": {
+      "command": "node --test test/unit/*.test.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 207
+    },
+    "api": {
+      "command": "node --test test/api/*.test.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 400
+    },
+    "pyunit": {
+      "command": "python3 -m unittest discover -s .trellis/workflows/ai-native-harness-dev/tests",
+      "exit_code": 1,
+      "failures": [
+        "new_failures=0 known_failures=1 resolved_failures=0 blocking=False",
+        "{\"error\": \"Not a valid task directory (no task.json): /var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpgxinvd9u/.trellis/tasks/sample\"}",
+        ".........error: --metrics is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+        "FAIL: test_delivery_accepts_complete_required_evidence_chain (test_workflow_runtime.WorkflowRuntimeTest.test_delivery_accepts_complete_required_evidence_chain)",
+        "AssertionError: Lists differ: ['meta.prd_confirmed not set — run gate_pr[239 chars]an)'] != []",
+        "FAIL: test_delivery_blocks_hard_failures_and_accepts_clean_baseline (test_workflow_runtime.WorkflowRuntimeTest.test_delivery_blocks_hard_failures_and_accepts_clean_baseline)",
+        "File \"/Users/xu/Documents/Projects/dsh-trellis/.trellis/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py\", line 456, in test_delivery_blocks_hard_failures_and_accepts_clean_baseline",
+        "FAIL: test_delivery_test_gate_requires_zero_new_failures (test_workflow_runtime.WorkflowRuntimeTest.test_delivery_test_gate_requires_zero_new_failures)",
+        "File \"/Users/xu/Documents/Projects/dsh-trellis/.trellis/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py\", line 542, in test_delivery_test_gate_requires_zero_new_failures",
+        "AssertionError: 'required test gate not found (need >=1 pass of test/test-api/test-e2e)' not found in ['meta.prd_confirmed not set — run gate_prd_confirm.py --confirm after the user approves the plan'",
+        "FAILED (failures=3)"
+      ],
+      "duration_ms": 3670
+    }
+  },
+  "evidence_plan": {
+    "sha256": "a137bb50fc13750f08bb80a462f68428060c408735596cbe3fe4b703af670901"
+  },
+  "plan_sha256": "a137bb50fc13750f08bb80a462f68428060c408735596cbe3fe4b703af670901",
+  "workspace_sha256": "01cdd8e88d5ecddecaf93b84d4433041cbb1a1112ab54268164422cef4a2fbfe",
+  "captured_task_status": "planning",
+  "workspace_sha256_note": "SHA-256 over sorted (path, content-sha256) of all git-tracked files at snapshot time — content-addressed, stronger than a commit ref"
+}

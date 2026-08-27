@@ -1,0 +1,5 @@
+{"file": ".trellis/tasks/08-27-autowonder-borrow/test-plan-unit.md", "reason": "UT-001~016 用例与覆盖矩阵——check 阶段逐条核对；US-004/005/006 的 not_applicable 理由（纯文档零可测面）也在矩阵里"}
+{"file": ".trellis/tasks/08-27-autowonder-borrow/test-plan-integration.md", "reason": "IT-001~004（进程内 handler + CLI 端到端）——check 阶段核对 API 级行为与 live 隔离契约不回归"}
+{"file": ".trellis/spec/guides/lifecycle-events-protocol.md", "reason": "校验环检测实现没有引入 schema 变更（dispatch 字段枚举未动、jsonl 未被写）——本任务最高优先级红线"}
+{"file": ".trellis/spec/dsh-plugin/status-data-contract.md", "reason": "校验 /api/status payload 兼容性：新 attention 条目纯增量、既有键零变更、只读定位未破"}
+{"file": ".trellis/spec/guides/baseline-and-gate-result-protocol.md", "reason": "校验 gate-result.jsonl 零改动 + attribution.json 只读生成契约（不修改既有 jsonl、坏行跳过计数）"}

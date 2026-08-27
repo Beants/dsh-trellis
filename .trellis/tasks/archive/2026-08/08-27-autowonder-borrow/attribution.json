@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "task": "08-27-autowonder-borrow",
+  "generatedAt": "2026-08-27T03:15:33Z",
+  "eventCount": 3,
+  "skippedLines": 0,
+  "byGate": {
+    "unit": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    },
+    "api": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    },
+    "pyunit": {
+      "n": 1,
+      "pass": 0,
+      "fail": 0,
+      "warn": 1,
+      "skipped": 0,
+      "posteriorMean": 0.5,
+      "posteriorSd": 0.28867513459481287,
+      "ess": 2,
+      "conservativeScore": 0.21132486540518713
+    }
+  },
+  "byEvidence": {
+    "baseline/after.json": {
+      "n": 2,
+      "pass": 2,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.75,
+      "posteriorSd": 0.19364916731037085,
+      "ess": 4,
+      "conservativeScore": 0.5563508326896291
+    },
+    "baseline/diff.json": {
+      "n": 1,
+      "pass": 0,
+      "fail": 0,
+      "warn": 1,
+      "skipped": 0,
+      "posteriorMean": 0.5,
+      "posteriorSd": 0.28867513459481287,
+      "ess": 2,
+      "conservativeScore": 0.21132486540518713
+    }
+  }
+}

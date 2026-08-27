@@ -1,0 +1,28 @@
+{
+  "id": "autowonder-borrow",
+  "name": "autowonder-borrow",
+  "title": "AutoWonder 借鉴落地：插件滞留/环检测 + 工作流模板归因账本/采纳协议/handoff 语义",
+  "description": "六个借鉴项：C1 子代理滞留检测、C2 dispatch 环检测（插件）；B1 证据归因账本、B2 spec 两阶段采纳、B3 handoff 三语义、B4 repo-conclusion 模板（workflow 模板）",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "Xu",
+  "assignee": "Xu",
+  "createdAt": "2026-08-27",
+  "completedAt": "2026-08-27",
+  "branch": "main",
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": "ccf6c266419318aa176c99b44361d0cfb168d0cd",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "prd_confirmed": "2026-08-27T03:00:50+00:00"
+  }
+}

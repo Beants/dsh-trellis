@@ -1,0 +1,6 @@
+{"file": ".trellis/tasks/08-27-autowonder-borrow/research/autowonder-notes.md", "reason": "AutoWonder 六个借鉴机制的原始证据（补偿阈值/环检测算法/Beta后验公式/采纳指纹/handoff兜底链/repo_conclusion列）——每个 US 的设计依据，实现前必读；§7 列出我侧已有等价物防重复建设"}
+{"file": ".trellis/spec/dsh-plugin/status-data-contract.md", "reason": "状态卡证据契约（attention 语义/unknown 不伪造/readTaskMeta truthy）——新增 subagent-stall、rework-loop、dispatch-blocked-run 三个 kind 不得破坏既有字段语义与只读定位"}
+{"file": ".trellis/spec/guides/lifecycle-events-protocol.md", "reason": "dispatch 事件字段契约（role/status 枚举、append-only、schema:1）——环检测的消费输入，规则必须容忍缺字段行"}
+{"file": ".trellis/spec/guides/baseline-and-gate-result-protocol.md", "reason": "gate 事件 schema 与 status 白名单语义——evidence_posterior.py 聚合口径必须对齐（非白名单行跳过并计数，与 JS normalizeGateEvent 一致）"}
+{"file": ".trellis/tasks/08-27-autowonder-borrow/design.md", "reason": "逐项契约：函数签名/规则判据/CLI 参数/原子写手法/去重键——实现的直接依据"}
+{"file": ".trellis/tasks/08-27-autowonder-borrow/prd.md", "reason": "六段需求与 EARS 验收标准 + §4 钉死的默认值（阈值复用/判据公式/Beta(1,1)）——完成的最终判据"}
