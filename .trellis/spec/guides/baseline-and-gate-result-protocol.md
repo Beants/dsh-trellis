@@ -144,6 +144,7 @@ dashboard 等通用 consumer 读取旧任务时，缺失文件仍显示为 `unkn
 | `api` | true | check |
 | `e2e` | true | check |
 | `integration` | true | check |
+| `pyunit` | true | check |
 | `self-review` | true | plan |
 | `soft-gate` | false | any |
 

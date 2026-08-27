@@ -46,9 +46,9 @@ diff -rq $MP/specs/ai-native-harness-dev/guides $LT/spec/guides | grep -v __pyca
 
 1. **对账**（§2 命令）建立基线，逐差异判定方向（§4）。
 2. **marketplace 侧实现**：新文件/修改落 registry 源；新 script 登记 manifest。
-3. **marketplace 测试**：`cd $MP/workflows/ai-native-harness-dev && python3 -m unittest discover -s tests`。预期 = 本地同构（当前水位 144 ran / 3 known，见 §5）。**同构本身就是验收信号**：已知失败三元组随硬化的 delivery_checklist 走，两边"同样的 3 个"= 对齐，不是新问题。
+3. **marketplace 测试**：`cd $MP/workflows/ai-native-harness-dev && python3 -m unittest discover -s tests`。预期 = 本地同构（当前水位 147 ran / 0 known，见 §5）。**同构本身就是验收信号**。
 4. **同步回本地**：`cp` 模板域文件到 `.trellis/` 对应路径。
-5. **本地回归**：`npm test`（当前水位 216/216）+ pyunit discover（同构 144/3）。
+5. **本地回归**：`npm test`（当前水位 219/219）+ pyunit discover（同构 147/0）。
 6. **marketplace 提交**（见 §6 提交卫生）。
 7. **复跑 §2 对账**：只剩合法残留才收工。
 
