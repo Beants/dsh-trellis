@@ -1,0 +1,5 @@
+{"file": ".trellis/tasks/08-28-pyunit-test-like/prd.md", "reason": "验收清单——8 条 AC 与 §4 禁止项（无模糊泛化、既有 id 零变化、无 schema bump）"}
+{"file": ".trellis/tasks/08-28-pyunit-test-like/test-plan-unit.md", "reason": "单元验证基线 UT-001~008"}
+{"file": ".trellis/tasks/08-28-pyunit-test-like/test-plan-integration.md", "reason": "集成验证基线 IT-001 全链 + IT-002 双仓"}
+{"file": ".trellis/spec/guides/baseline-and-gate-result-protocol.md", "reason": "enum 表 pyunit 行与缺失=unknown 语义的判定依据"}
+{"file": ".trellis/spec/guides/marketplace-sync-guide.md", "reason": "§8 验收：触及文件一致、pyunit 同构、提交卫生、狗粮（下任务 pyunit 进 addedCases）"}

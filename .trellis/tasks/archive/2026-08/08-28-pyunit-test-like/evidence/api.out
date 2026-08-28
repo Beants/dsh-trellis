@@ -1,0 +1,544 @@
+TAP version 13
+# Subtest: /api/archive default params: shape, ordering, live-task isolation
+ok 1 - /api/archive default params: shape, ordering, live-task isolation
+  ---
+  duration_ms: 15.1995
+  type: 'test'
+  ...
+# Subtest: /api/archive offset paging end-to-end over 12 archived tasks
+ok 2 - /api/archive offset paging end-to-end over 12 archived tasks
+  ---
+  duration_ms: 26.963542
+  type: 'test'
+  ...
+# Subtest: /api/status payload: no archive key, archiveTotal on BOTH branches; 0 when empty
+ok 3 - /api/status payload: no archive key, archiveTotal on BOTH branches; 0 when empty
+  ---
+  duration_ms: 20.333417
+  type: 'test'
+  ...
+# Subtest: /api/archive rejects non-absolute / missing cwd with 400
+ok 4 - /api/archive rejects non-absolute / missing cwd with 400
+  ---
+  duration_ms: 0.334666
+  type: 'test'
+  ...
+# Subtest: picker selects an archived task end-to-end: frozen state, manual-archive source
+ok 5 - picker selects an archived task end-to-end: frozen state, manual-archive source
+  ---
+  duration_ms: 31.340458
+  type: 'test'
+  ...
+# Subtest: /api/archive echoes clamped limit (500→100, abc→10)
+ok 6 - /api/archive echoes clamped limit (500→100, abc→10)
+  ---
+  duration_ms: 5.422167
+  type: 'test'
+  ...
+# Subtest: UT-401 前置：宿主面动态提取非空（mount 前缀 + 子路径分支）
+ok 7 - UT-401 前置：宿主面动态提取非空（mount 前缀 + 子路径分支）
+  ---
+  duration_ms: 0.838917
+  type: 'test'
+  ...
+# Subtest: UT-401 bundle 内每个 fetch/URL 字面量都被宿主路由面覆盖（含查询参数形参化）
+ok 8 - UT-401 bundle 内每个 fetch/URL 字面量都被宿主路由面覆盖（含查询参数形参化）
+  ---
+  duration_ms: 2.049416
+  type: 'test'
+  ...
+# Subtest: UT-403 动态 fetch 站点全部进入显式 ignore 清单（无静默跳过、无失效条目、每条有理由）
+ok 9 - UT-403 动态 fetch 站点全部进入显式 ignore 清单（无静默跳过、无失效条目、每条有理由）
+  ---
+  duration_ms: 0.323917
+  type: 'test'
+  ...
+# Subtest: UT-402 src-client 的 data.<field> 消费面 ⊆ 宿主载荷组装面（动态提取，零硬编码）
+ok 10 - UT-402 src-client 的 data.<field> 消费面 ⊆ 宿主载荷组装面（动态提取，零硬编码）
+  ---
+  duration_ms: 24.335583
+  type: 'test'
+  ...
+# Subtest: UT-406 自测：URL 提取器容忍 esbuild ASCII 转义并对违例给出 文件+片段 消息
+ok 11 - UT-406 自测：URL 提取器容忍 esbuild ASCII 转义并对违例给出 文件+片段 消息
+  ---
+  duration_ms: 0.254
+  type: 'test'
+  ...
+# Subtest: UT-406 自测：data.* 覆盖检查的失败消息点名 文件+片段
+ok 12 - UT-406 自测：data.* 覆盖检查的失败消息点名 文件+片段
+  ---
+  duration_ms: 0.12575
+  type: 'test'
+  ...
+# Subtest: UT-406 自测：fetch 调用点分类（字面量 vs 动态）
+ok 13 - UT-406 自测：fetch 调用点分类（字面量 vs 动态）
+  ---
+  duration_ms: 0.186458
+  type: 'test'
+  ...
+# Subtest: UT-406 自测：宿主 dispatch 语义复刻（bare mount 404 / 越界前缀不匹配）
+ok 14 - UT-406 自测：宿主 dispatch 语义复刻（bare mount 404 / 越界前缀不匹配）
+  ---
+  duration_ms: 0.058375
+  type: 'test'
+  ...
+# Subtest: UT-205 allowTaskMutation=false (default): apply registers no mutation route
+ok 15 - UT-205 allowTaskMutation=false (default): apply registers no mutation route
+  ---
+  duration_ms: 1.422625
+  type: 'test'
+  ...
+# Subtest: UT-206 cfg.watch flips mount/dispose the mutation route live
+ok 16 - UT-206 cfg.watch flips mount/dispose the mutation route live
+  ---
+  duration_ms: 0.211292
+  type: 'test'
+  ...
+# Subtest: UT-206b allowTaskMutation=true at boot registers both routes; statusCard stays independent
+ok 17 - UT-206b allowTaskMutation=true at boot registers both routes; statusCard stays independent
+  ---
+  duration_ms: 0.827042
+  type: 'test'
+  ...
+# Subtest: UT-210 GET /api/status carries mutation.enabled matching per-request config
+ok 18 - UT-210 GET /api/status carries mutation.enabled matching per-request config
+  ---
+  duration_ms: 88.703708
+  type: 'test'
+  ...
+# Subtest: IT-201 POST matrix: 200 / 400 missing args / 400 invalid / 400 no dir / 404 gated / 500 io
+ok 19 - IT-201 POST matrix: 200 / 400 missing args / 400 invalid / 400 no dir / 404 gated / 500 io
+  ---
+  duration_ms: 8.786208
+  type: 'test'
+  ...
+# Subtest: IT-201b bare sub-path (already-stripped URL form) also matches, same as /api/status
+ok 20 - IT-201b bare sub-path (already-stripped URL form) also matches, same as /api/status
+  ---
+  duration_ms: 3.646208
+  type: 'test'
+  ...
+# Subtest: IT-201c end-to-end switch: POST flips the task the NEXT GET poll resolves (US-002 AC1)
+ok 21 - IT-201c end-to-end switch: POST flips the task the NEXT GET poll resolves (US-002 AC1)
+  ---
+  duration_ms: 54.015292
+  type: 'test'
+  ...
+# Subtest: IT-202 lib/ write sites: 2 pre-existing scaffold writes + exactly 1 new cluster in task-mutation.js
+ok 22 - IT-202 lib/ write sites: 2 pre-existing scaffold writes + exactly 1 new cluster in task-mutation.js
+  ---
+  duration_ms: 2.342
+  type: 'test'
+  ...
+# Subtest: IT-203 bundle ships the gated button (no blind 404s)
+ok 23 - IT-203 bundle ships the gated button (no blind 404s)
+  ---
+  duration_ms: 1.717209
+  type: 'test'
+  ...
+# Subtest: IT-204 regression spot: GET /api/status keeps existing field semantics (mutation purely additive)
+ok 24 - IT-204 regression spot: GET /api/status keeps existing field semantics (mutation purely additive)
+  ---
+  duration_ms: 25.822584
+  type: 'test'
+  ...
+# Subtest: IT-001 route reads live config: scope change flips the breaker between requests
+ok 25 - IT-001 route reads live config: scope change flips the breaker between requests
+  ---
+  duration_ms: 65.8035
+  type: 'test'
+  ...
+# Subtest: UT-007 getConfig form and UT-008 legacy value form are equivalent
+ok 26 - UT-007 getConfig form and UT-008 legacy value form are equivalent
+  ---
+  duration_ms: 46.964625
+  type: 'test'
+  ...
+# Subtest: UT-008b unspecified thresholds keep schema defaults (no breaker at count=1)
+ok 27 - UT-008b unspecified thresholds keep schema defaults (no breaker at count=1)
+  ---
+  duration_ms: 28.873125
+  type: 'test'
+  ...
+# Subtest: IT-002 statusCard watch: route mounts once, flips off/on with settings
+ok 28 - IT-002 statusCard watch: route mounts once, flips off/on with settings
+  ---
+  duration_ms: 0.7585
+  type: 'test'
+  ...
+# Subtest: IT-002b statusCard=false at boot never registers the route
+ok 29 - IT-002b statusCard=false at boot never registers the route
+  ---
+  duration_ms: 0.209166
+  type: 'test'
+  ...
+# Subtest: IT-002c no settings provider: route registers once and watch is inert
+ok 30 - IT-002c no settings provider: route registers once and watch is inert
+  ---
+  duration_ms: 0.0885
+  type: 'test'
+  ...
+# Subtest: IT-003 bundle contract: wrapper shape, inject declarations, settings tab present
+ok 31 - IT-003 bundle contract: wrapper shape, inject declarations, settings tab present
+  ---
+  duration_ms: 1.357583
+  type: 'test'
+  ...
+# Subtest: IT-001 /trellis-status output carries guard block, dirty list, and binding hint
+ok 32 - IT-001 /trellis-status output carries guard block, dirty list, and binding hint
+  ---
+  duration_ms: 90.968083
+  type: 'test'
+  ...
+# Subtest: IT-002 non-workspace error semantics unchanged
+ok 33 - IT-002 non-workspace error semantics unchanged
+  ---
+  duration_ms: 0.348375
+  type: 'test'
+  ...
+# Subtest: IT-003 non-git directory: guard skips, command still succeeds
+ok 34 - IT-003 non-git directory: guard skips, command still succeeds
+  ---
+  duration_ms: 20.446666
+  type: 'test'
+  ...
+# Subtest: IT-004 get_context.py failure keeps its original error semantics
+ok 35 - IT-004 get_context.py failure keeps its original error semantics
+  ---
+  duration_ms: 52.905458
+  type: 'test'
+  ...
+# Subtest: IT-001 缺 cwd 抛 400
+ok 36 - IT-001 缺 cwd 抛 400
+  ---
+  duration_ms: 0.756333
+  type: 'test'
+  ...
+# Subtest: IT-002 相对路径 cwd 抛 400
+ok 37 - IT-002 相对路径 cwd 抛 400
+  ---
+  duration_ms: 0.13575
+  type: 'test'
+  ...
+# Subtest: IT-003 非 Trellis 目录返回 trellis:false
+ok 38 - IT-003 非 Trellis 目录返回 trellis:false
+  ---
+  duration_ms: 0.996166
+  type: 'test'
+  ...
+# Subtest: IT-004 完整载荷：任务/阶段/收件箱/活动流/验证链
+ok 39 - IT-004 完整载荷：任务/阶段/收件箱/活动流/验证链
+  ---
+  duration_ms: 12.0355
+  type: 'test'
+  ...
+# Subtest: IT-005 端点只读（夹具零写入）
+ok 40 - IT-005 端点只读（夹具零写入）
+  ---
+  duration_ms: 19.5555
+  type: 'test'
+  ...
+# Subtest: IT-006 whenPaths 命中 → required + 待办；未命中 → 灰显
+ok 41 - IT-006 whenPaths 命中 → required + 待办；未命中 → 灰显
+  ---
+  duration_ms: 10.41925
+  type: 'test'
+  ...
+# Subtest: IT-007 verdict 转绿；无 verdict 时联动收件箱 critical
+ok 42 - IT-007 verdict 转绿；无 verdict 时联动收件箱 critical
+  ---
+  duration_ms: 10.755083
+  type: 'test'
+  ...
+# Subtest: IT-008 prd_confirmed=false → phase.missing 报 meta.prd_confirmed
+ok 43 - IT-008 prd_confirmed=false → phase.missing 报 meta.prd_confirmed
+  ---
+  duration_ms: 7.404292
+  type: 'test'
+  ...
+# Subtest: IT-015 prd_confirmed 为 ISO 时间戳（gate_prd_confirm.py 契约）→ 视为已确认
+ok 44 - IT-015 prd_confirmed 为 ISO 时间戳（gate_prd_confirm.py 契约）→ 视为已确认
+  ---
+  duration_ms: 7.68425
+  type: 'test'
+  ...
+# Subtest: IT-009 chain 截断至 ≤12；活动流含产物落盘行且新→旧
+ok 45 - IT-009 chain 截断至 ≤12；活动流含产物落盘行且新→旧
+  ---
+  duration_ms: 7.728667
+  type: 'test'
+  ...
+# Subtest: IT-010 带 mount 前缀的完整 URL 命中（dsh webServer 实际形态）
+ok 46 - IT-010 带 mount 前缀的完整 URL 命中（dsh webServer 实际形态）
+  ---
+  duration_ms: 27.861667
+  type: 'test'
+  ...
+# Subtest: IT-011 裸 /api/status 也命中（兼容已剥前缀的调用方）
+ok 47 - IT-011 裸 /api/status 也命中（兼容已剥前缀的调用方）
+  ---
+  duration_ms: 26.041
+  type: 'test'
+  ...
+# Subtest: IT-012 前缀下未知子路径 → 404 JSON
+ok 48 - IT-012 前缀下未知子路径 → 404 JSON
+  ---
+  duration_ms: 0.356584
+  type: 'test'
+  ...
+# Subtest: IT-013 非法 query（相对 cwd）→ 400
+ok 49 - IT-013 非法 query（相对 cwd）→ 400
+  ---
+  duration_ms: 0.178208
+  type: 'test'
+  ...
+# Subtest: IT-014 非 Trellis cwd → 200 + {trellis:false}
+ok 50 - IT-014 非 Trellis cwd → 200 + {trellis:false}
+  ---
+  duration_ms: 24.174708
+  type: 'test'
+  ...
+# Subtest: IT-016 computeStatus 含 tasks 清单（有任务 + 无任务两种分支）
+ok 51 - IT-016 computeStatus 含 tasks 清单（有任务 + 无任务两种分支）
+  ---
+  duration_ms: 12.691666
+  type: 'test'
+  ...
+# Subtest: IT-017 tasks 清单排除 archive/ 子目录
+ok 52 - IT-017 tasks 清单排除 archive/ 子目录
+  ---
+  duration_ms: 7.407416
+  type: 'test'
+  ...
+# Subtest: IT-018 taskId 参数 → source:manual + 该任务数据
+ok 53 - IT-018 taskId 参数 → source:manual + 该任务数据
+  ---
+  duration_ms: 6.087667
+  type: 'test'
+  ...
+# Subtest: IT-019 非法/不存在 taskId → 静默回退常规链
+ok 54 - IT-019 非法/不存在 taskId → 静默回退常规链
+  ---
+  duration_ms: 7.146917
+  type: 'test'
+  ...
+# Subtest: IT-020 parseStatusQuery 接受 taskId 参数
+ok 55 - IT-020 parseStatusQuery 接受 taskId 参数
+  ---
+  duration_ms: 0.086375
+  type: 'test'
+  ...
+# Subtest: IT-021 handler 传 taskId → 响应含手动任务
+ok 56 - IT-021 handler 传 taskId → 响应含手动任务
+  ---
+  duration_ms: 23.463291
+  type: 'test'
+  ...
+# Subtest: IT-022 两指针其一失效（归档）→ 兜底仍命中有效指针
+ok 57 - IT-022 两指针其一失效（归档）→ 兜底仍命中有效指针
+  ---
+  duration_ms: 4.400916
+  type: 'test'
+  ...
+# Subtest: IT-023 tasks 清单与 task.id 同 id 空间（dir≠meta.id 回归）
+ok 58 - IT-023 tasks 清单与 task.id 同 id 空间（dir≠meta.id 回归）
+  ---
+  duration_ms: 9.236584
+  type: 'test'
+  ...
+# Subtest: IT-024 手动 taskId 按 meta.id 命中（dir≠meta.id）
+ok 59 - IT-024 手动 taskId 按 meta.id 命中（dir≠meta.id）
+  ---
+  duration_ms: 5.057666
+  type: 'test'
+  ...
+# Subtest: IT-025 证据滞后告警：computeStatus 在 check 段证据晚于门禁时出 🟡 evidence-stale
+ok 60 - IT-025 证据滞后告警：computeStatus 在 check 段证据晚于门禁时出 🟡 evidence-stale
+  ---
+  duration_ms: 4.704
+  type: 'test'
+  ...
+# Subtest: IT-026 证据滞后不触发：门禁重跑后 ts 超前
+ok 61 - IT-026 证据滞后不触发：门禁重跑后 ts 超前
+  ---
+  duration_ms: 4.101333
+  type: 'test'
+  ...
+# Subtest: IT-027 phase-map 漂移：workflow.md 出现第四段 → info 告警；三段一致 → 无
+ok 62 - IT-027 phase-map 漂移：workflow.md 出现第四段 → info 告警；三段一致 → 无
+  ---
+  duration_ms: 5.218542
+  type: 'test'
+  ...
+# Subtest: IT-028 phase-map.json 覆盖：execute 标签换实施且 payload 段位不变
+ok 63 - IT-028 phase-map.json 覆盖：execute 标签换实施且 payload 段位不变
+  ---
+  duration_ms: 4.554042
+  type: 'test'
+  ...
+# Subtest: IT-029 PRD 确认后修订：旧确认时间戳 + 新 prd.md mtime → warning
+ok 64 - IT-029 PRD 确认后修订：旧确认时间戳 + 新 prd.md mtime → warning
+  ---
+  duration_ms: 3.814
+  type: 'test'
+  ...
+# Subtest: IT-030 PRD 修订告警负路径：确认晚于 mtime / 布尔 true / 未确认
+ok 65 - IT-030 PRD 修订告警负路径：确认晚于 mtime / 布尔 true / 未确认
+  ---
+  duration_ms: 10.409292
+  type: 'test'
+  ...
+# Subtest: IT-031 段位卡片：execute 活跃段锚点判定 + 全段 state/badge
+ok 66 - IT-031 段位卡片：execute 活跃段锚点判定 + 全段 state/badge
+  ---
+  duration_ms: 8.617875
+  type: 'test'
+  ...
+# Subtest: IT-032 段位卡片：planning 活跃段 + 非活跃段无当前步推断
+ok 67 - IT-032 段位卡片：planning 活跃段 + 非活跃段无当前步推断
+  ---
+  duration_ms: 4.312583
+  type: 'test'
+  ...
+# Subtest: IT-033 段位卡片：workflow.md 无步骤标题 → phases 仍 3 段、steps 空
+ok 68 - IT-033 段位卡片：workflow.md 无步骤标题 → phases 仍 3 段、steps 空
+  ---
+  duration_ms: 3.643166
+  type: 'test'
+  ...
+# Subtest: IT-034 phases 契约：无任务分支 phases 为空数组
+ok 69 - IT-034 phases 契约：无任务分支 phases 为空数组
+  ---
+  duration_ms: 6.874166
+  type: 'test'
+  ...
+# Subtest: IT-035 computeArtifact 直测：根路径与子路径产物 → 200 text/plain 内容一致
+ok 70 - IT-035 computeArtifact 直测：根路径与子路径产物 → 200 text/plain 内容一致
+  ---
+  duration_ms: 3.5895
+  type: 'test'
+  ...
+# Subtest: IT-036 computeArtifact 拒绝路径：遍历 / 绝对路径 / 未知任务 / 缺失文件 / 目录 / 超限
+ok 71 - IT-036 computeArtifact 拒绝路径：遍历 / 绝对路径 / 未知任务 / 缺失文件 / 目录 / 超限
+  ---
+  duration_ms: 4.452083
+  type: 'test'
+  ...
+# Subtest: IT-037 handler 直通：mount 前缀 URL 命中 /api/artifact，错误走 JSON
+ok 72 - IT-037 handler 直通：mount 前缀 URL 命中 /api/artifact，错误走 JSON
+  ---
+  duration_ms: 24.040791
+  type: 'test'
+  ...
+# Subtest: IT-038 task.dirName：目录名 ≠ meta.id 时取目录名
+ok 73 - IT-038 task.dirName：目录名 ≠ meta.id 时取目录名
+  ---
+  duration_ms: 7.489042
+  type: 'test'
+  ...
+# Subtest: IT-001·live live 正常合并：payload.live 字段齐全且既有键不变
+ok 74 - IT-001·live live 正常合并：payload.live 字段齐全且既有键不变
+  ---
+  duration_ms: 21.459792
+  type: 'test'
+  ...
+# Subtest: IT-002·live provider 抛错隔离：available=false + parseError，其余字段照旧
+ok 75 - IT-002·live provider 抛错隔离：available=false + parseError，其余字段照旧
+  ---
+  duration_ms: 19.947416
+  type: 'test'
+  ...
+# Subtest: IT-003·live liveExecution=false：响应不含 live 键（回滚开关）
+ok 76 - IT-003·live liveExecution=false：响应不含 live 键（回滚开关）
+  ---
+  duration_ms: 19.782
+  type: 'test'
+  ...
+# Subtest: IT-004·live attention 追加与 ⚠N 计数：llm-retry/generation-interrupted 计入 +2
+ok 77 - IT-004·live attention 追加与 ⚠N 计数：llm-retry/generation-interrupted 计入 +2
+  ---
+  duration_ms: 42.638459
+  type: 'test'
+  ...
+# Subtest: AW-IT-001 /api/status 端到端产出 subagent-stall：字段精确 + 同数据不重复
+ok 78 - AW-IT-001 /api/status 端到端产出 subagent-stall：字段精确 + 同数据不重复
+  ---
+  duration_ms: 53.807125
+  type: 'test'
+  ...
+# Subtest: AW-IT-002 liveExecution=false → 响应无 live 键，自然零 subagent-stall
+ok 79 - AW-IT-002 liveExecution=false → 响应无 live 键，自然零 subagent-stall
+  ---
+  duration_ms: 20.781791
+  type: 'test'
+  ...
+# Subtest: AW-IT-003 lifecycle-events.jsonl dispatch 打环 → rework-loop 与既有条目共存
+ok 80 - AW-IT-003 lifecycle-events.jsonl dispatch 打环 → rework-loop 与既有条目共存
+  ---
+  duration_ms: 19.577458
+  type: 'test'
+  ...
+# Subtest: UT-110/IT-101 /api/status 含 ac/acDone/acTotal/description 与 workspaceSessions
+ok 81 - UT-110/IT-101 /api/status 含 ac/acDone/acTotal/description 与 workspaceSessions
+  ---
+  duration_ms: 19.245625
+  type: 'test'
+  ...
+# Subtest: IT-101b 无任务分支也携带 workspaceSessions；缺失开发者目录 → null
+ok 82 - IT-101b 无任务分支也携带 workspaceSessions；缺失开发者目录 → null
+  ---
+  duration_ms: 22.421375
+  type: 'test'
+  ...
+# Subtest: IT-102 /api/archive 条目带 sessions 且 stale 指针无孤儿条目
+ok 83 - IT-102 /api/archive 条目带 sessions 且 stale 指针无孤儿条目
+  ---
+  duration_ms: 10.039166
+  type: 'test'
+  ...
+# Subtest: IT-103 只读不变量：task-content 零 write 调用；请求不落新文件
+ok 84 - IT-103 只读不变量：task-content 零 write 调用；请求不落新文件
+  ---
+  duration_ms: 11.365291
+  type: 'test'
+  ...
+# Subtest: IT-104 lib/client.js 含 AC 区与 journal 区标识；wrapper 头完好
+ok 85 - IT-104 lib/client.js 含 AC 区与 journal 区标识；wrapper 头完好
+  ---
+  duration_ms: 0.609833
+  type: 'test'
+  ...
+# Subtest: IT-001 sessions A/B each see only their own usage records
+ok 86 - IT-001 sessions A/B each see only their own usage records
+  ---
+  duration_ms: 68.586208
+  type: 'test'
+  ...
+# Subtest: IT-002 host lib/ keeps zero telemetry write sites and .trellis/ stays clean
+ok 87 - IT-002 host lib/ keeps zero telemetry write sites and .trellis/ stays clean
+  ---
+  duration_ms: 38.482334
+  type: 'test'
+  ...
+# Subtest: IT-003 lib/client.js (rebuilt) contains the usage block markers
+ok 88 - IT-003 lib/client.js (rebuilt) contains the usage block markers
+  ---
+  duration_ms: 0.465625
+  type: 'test'
+  ...
+# Subtest: IT-004 settings hot-update flips usageTelemetry → next request serves an empty section
+ok 89 - IT-004 settings hot-update flips usageTelemetry → next request serves an empty section
+  ---
+  duration_ms: 52.774334
+  type: 'test'
+  ...
+1..89
+# tests 89
+# suites 0
+# pass 89
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 581.515042

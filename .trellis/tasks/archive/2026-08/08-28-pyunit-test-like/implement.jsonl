@@ -1,0 +1,9 @@
+{"file": ".trellis/tasks/08-28-pyunit-test-like/prd.md", "reason": "US-001/002 验收标准与 §4 禁止项（拒绝模糊匹配泛化、既有 id 判定逐一不变）的唯一依据"}
+{"file": ".trellis/spec/guides/marketplace-sync-guide.md", "reason": "marketplace-first 七步与 §8 验收清单；§4 裁定法备用于文件裁定"}
+{"file": ".trellis/spec/guides/baseline-and-gate-result-protocol.md", "reason": "Gate Enum 表已有 pyunit 行（默认 hard=true）——本任务使代码与该表言出必行；metrics 缺失=unknown 语义不变"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/baseline.py", "reason": "改动点一：_TEST_LIKE_KEYS(:69) 加 pyunit 字面量；_is_test_like_key 其余逻辑不动"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/report_store.py", "reason": "改动点二：_TEST_LIKE_GATES(:51) 加 pyunit；_is_test_like_gate(:231-235) 判定式补集合成真路径"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/gate_result.py", "reason": "改动点三：VALID_GATES(:27-52) 与 DEFAULT_HARD_BY_GATE(:55-71) 补 pyunit/pyunit:true"}
+{"file": ".trellis/workflows/ai-native-harness-dev/tests/test_evidence_runtime.py", "reason": "UT-001/004/005/006/007/008(baseline 半) 落位——镜像既有 snapshot metrics 与 enum 拒绝用例"}
+{"file": ".trellis/workflows/ai-native-harness-dev/tests/test_report_store.py", "reason": "UT-002/003/008(report_store 半) 落位——复用 make_project 与 _compute_added_cases 断言惯例"}
+{"file": ".trellis/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py", "reason": "UT-008 视探针所在文件而定——若 probe 用例断言涉 pyunit 需同步；该文件含 main 侧 exact-id 断言勿动既有用例"}

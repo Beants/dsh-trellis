@@ -1,0 +1,6 @@
+{"schema":1,"ts":"2026-08-28T11:02:01Z","task":"08-28-pyunit-test-like","kind":"review-verdict","verdict":"APPROVED","mode":"inline","summary":"inline plan review（channel 403 同源径落 inline）：prd ✓/轻量/context ✓/no-placeholders ✓；三处字面量集合扩容，风险最低级"}
+{"schema":1,"ts":"2026-08-28T11:02:01Z","task":"08-28-pyunit-test-like","kind":"human-gate","anchor":"activation-approval","summary":"用户批准（'干'）"}
+{"schema":1,"ts":"2026-08-28T11:02:01Z","task":"08-28-pyunit-test-like","kind":"phase-transition","fromStatus":"planning","toStatus":"in_progress","summary":"evidence_activate 完成"}
+{"schema":1,"ts":"2026-08-28T11:10:05Z","task":"08-28-pyunit-test-like","kind":"dispatch","role":"implement","status":"DONE","filesTouched":5,"summary":"implement agent 42197857 终态：三处字面量 + 9 UT，worktree 225 OK；UT-008 skill-tests 双函数语义分歧按 PRD §4 保持现状并拆分断言（agent 正确裁决，主 session 采纳）"}
+{"schema":1,"ts":"2026-08-28T11:14:26Z","task":"08-28-pyunit-test-like","kind":"dispatch","role":"check","status":"DONE","filesTouched":2,"summary":"check agent e13029c4 终态：全矩阵复核零缺陷，IT-001 全链复跑 addedCases/caseTotals 通，两份报告落盘；方案两处笔误 executor 注记并已回写方案"}
+{"schema":1,"ts":"2026-08-28T11:14:49Z","task":"pyunit-test-like","kind":"phase-transition","fromStatus":"in_progress","toStatus":"completed","summary":"task archived; status completed; commit ffbfbb0"}

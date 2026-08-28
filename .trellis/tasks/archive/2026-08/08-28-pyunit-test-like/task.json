@@ -1,0 +1,29 @@
+{
+  "id": "pyunit-test-like",
+  "name": "pyunit-test-like",
+  "title": "pyunit 纳入 test-like 判定——快照/报告测试计数闭环",
+  "description": "baseline/_TEST_LIKE_KEYS 与 report_store/_TEST_LIKE_GATES 认不出 pyunit（快照与 testStats 丢本仓 pyunit 计数）；gate_result VALID_GATES 补 pyunit 使 protocol enum 表言出必行",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "Xu",
+  "assignee": "Xu",
+  "createdAt": "2026-08-28",
+  "completedAt": "2026-08-28",
+  "branch": null,
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": "ffbfbb0bfb7509eb146cc185f0fdc9342bb19ae5",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "prd_confirmed": "2026-08-28T11:01:04+00:00",
+    "ac_checked_at": "2026-08-28T11:14:26+00:00"
+  }
+}
