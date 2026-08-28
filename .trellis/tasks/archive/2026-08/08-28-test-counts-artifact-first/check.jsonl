@@ -1,0 +1,5 @@
+{"file": ".trellis/tasks/08-28-test-counts-artifact-first/prd.md", "reason": "验收清单——逐条核对 US-001~003 EARS AC 与 §4 禁止项（既有四类正则零回归、不加 CLI 参数、不修 pyunit、不 bump schema）"}
+{"file": ".trellis/tasks/08-28-test-counts-artifact-first/test-plan-unit.md", "reason": "单元验证基线——UT-001~013 是判定实现正确性的最低集合，执行者不得删改用例意图"}
+{"file": ".trellis/tasks/08-28-test-counts-artifact-first/test-plan-integration.md", "reason": "集成验证基线——IT-001 真实 runner 两路、IT-002 snapshot 产物、IT-003 探针两态、IT-004 双仓同构与对账"}
+{"file": ".trellis/spec/guides/baseline-and-gate-result-protocol.md", "reason": "schema 兼容判定——report 字段不入 SHA、metrics 缺失=unknown 语义、文档同步三处（metrics 对象节/evidence-plan 字段/探针说明）"}
+{"file": ".trellis/spec/guides/marketplace-sync-guide.md", "reason": "交付验收清单（§8）——触及文件两侧一致、pyunit 同构、提交卫生、狗粮（本任务自身 unit/api 门禁事件应首次带 parsed 计数）"}

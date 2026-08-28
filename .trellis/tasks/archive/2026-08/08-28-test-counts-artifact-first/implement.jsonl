@@ -1,0 +1,11 @@
+{"file": ".trellis/tasks/08-28-test-counts-artifact-first/prd.md", "reason": "六段需求与 US-001~003 验收标准——node:test detector 语义（cancelled 计 total、截断 None）、report 字段语义（不入 SHA、产物优先、缺失回落）、探针三态的唯一依据"}
+{"file": ".trellis/spec/guides/marketplace-sync-guide.md", "reason": "§0 marketplace-first 与 §3 七步流程决定实现位置与验收；§4 裁定法备用于双仓文件裁定"}
+{"file": ".trellis/spec/guides/baseline-and-gate-result-protocol.md", "reason": "metrics 对象契约与 evidence-plan 可选字段先例（coverage 不入 SHA）——report 字段必须同构；交付时同步更新该文档 marketplace 版"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/test_metrics.py", "reason": "改动主文件一——_DETECTORS 顺序、新 node detector（spec ℹ 前缀与 TAP # 前缀两类行格式）、parse_counts 的 XML 分支与 read_report 新函数"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/evidence_plan.py", "reason": "改动主文件二——EvidenceCommand 加 report 字段（镜像 coverage :117-123 的校验与不入 SHA 语义）"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/baseline.py", "reason": "改动主文件三——_build_command_metrics 的产物优先分支与 WARN 回落（镜像 coverage 缺失 WARN :209）；_is_test_like_key 规则不动"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/delivery_checklist.py", "reason": "改动主文件四——新探针（lifecycle WARN 探针 :288-320 同型只读），输出含涉事命令 id 清单，不阻塞"}
+{"file": ".trellis/workflows/ai-native-harness-dev/tests/test_test_metrics.py", "reason": "UT-001~004、UT-008 的落位文件——既有四类 fixture 是零回归锚点，新 detector 用例追加于此"}
+{"file": ".trellis/workflows/ai-native-harness-dev/tests/test_evidence_runtime.py", "reason": "UT-005~007 落位——report 字段 SHA 用例镜像 test_evidence_plan_optional_fields_do_not_change_plan_sha；snapshot 产物用例镜像 test_snapshot_attaches_metrics_and_declared_coverage"}
+{"file": ".trellis/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py", "reason": "UT-009~011 落位——delivery checklist 探针用例复用 write_required_evidence_chain fixture；该文件 08-28 合并刚吸收 main 侧 exact-id 断言，勿动既有用例"}
+{"file": "/Users/xu/Documents/Projects/ai-native-trellis/marketplace/workflows/ai-native-harness-dev/workflow.md", "reason": "evidence-plan 契约句（report 字段说明）落 marketplace 侧版本；本地 workflow.md 不可写（对齐 main 后内容一致，但改动仍须走 marketplace 源）"}

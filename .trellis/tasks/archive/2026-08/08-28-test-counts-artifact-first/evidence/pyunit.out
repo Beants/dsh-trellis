@@ -1,0 +1,104 @@
+.....usage: evidence_posterior.py [-h] --task TASK [--task-root TASK_ROOT]
+                             [--markdown] [--min-events MIN_EVENTS]
+evidence_posterior.py: error: argument --min-events: --min-events must be >= 1, got 0
+usage: evidence_posterior.py [-h] --task TASK [--task-root TASK_ROOT]
+                             [--markdown] [--min-events MIN_EVENTS]
+evidence_posterior.py: error: argument --min-events: --min-events must be >= 1, got -1
+usage: evidence_posterior.py [-h] --task TASK [--task-root TASK_ROOT]
+                             [--markdown] [--min-events MIN_EVENTS]
+evidence_posterior.py: error: argument --min-events: --min-events must be a positive int, got 'abc'
+........snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpi8mmxv5g/repo/.trellis/tasks/sample/baseline/before.json
+.snapshot kept → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpi8mmxv5g/repo/.trellis/tasks/sample/baseline/before.json
+.snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpwqufuqyk/repo/.trellis/tasks/sample/baseline/before.json
+.snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpomz889lf/repo/.trellis/tasks/sample/baseline/before.json
+.snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp6l_w5oni/repo/.trellis/tasks/sample/baseline/before.json
+snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp4n0lr2vi/repo/.trellis/tasks/sample/baseline/before.json
+..snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp4n0lr2vi/repo/.trellis/tasks/sample/baseline/after.json
+.........diff written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp8_aujadw/.trellis/tasks/sample/baseline/diff.json
+new_failures=0 known_failures=1 resolved_failures=0 blocking=False
+.appended → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpdpxe2jhb/.trellis/tasks/sample/gate-result.jsonl
+.appended → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpmh0g94i1/.trellis/tasks/sample/gate-result.jsonl
+error: --metrics is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+.appended → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpm2zpp31l/.trellis/tasks/sample/gate-result.jsonl
+error: --parse-output unreadable: [Errno 2] No such file or directory: '/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpm2zpp31l/nonexistent/path.txt'
+.............appended → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpu1q96vf4/.trellis/tasks/sample/gate-result.jsonl
+WARN: workspace_sha256 skipped — git ls-files failed: fatal: not a git repository (or any of the parent directories): .git
+..snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpjikli_fo/.trellis/tasks/sample/baseline/after.json
+.snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp2b7wuu14/.trellis/tasks/sample/baseline/after.json
+.snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpegqykuox/.trellis/tasks/sample/baseline/after.json
+WARN: workspace_sha256 skipped — git ls-files failed: fatal: not a git repository (or any of the parent directories): .git
+.snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp8z00e6rf/.trellis/tasks/sample/baseline/before.json
+WARN: workspace_sha256 skipped — git ls-files failed: fatal: not a git repository (or any of the parent directories): .git
+.snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp7o9i4nob/.trellis/tasks/sample/baseline/after.json
+WARN: workspace_sha256 skipped — git ls-files failed: fatal: not a git repository (or any of the parent directories): .git
+snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp29sdsz6g/.trellis/tasks/sample/baseline/before.json
+WARN: workspace_sha256 skipped — git ls-files failed: fatal: not a git repository (or any of the parent directories): .git
+.snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp29sdsz6g/.trellis/tasks/sample/baseline/after.json
+WARN: workspace_sha256 skipped — git ls-files failed: fatal: not a git repository (or any of the parent directories): .git
+.snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp62w5_iqb/.trellis/tasks/sample/baseline/after.json
+WARN: workspace_sha256 skipped — git ls-files failed: fatal: not a git repository (or any of the parent directories): .git
+...........s....snapshot written → /private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp_thg104z/.trellis/tasks/sample/baseline/after.json
+..............WARN: git origin remote unavailable; projectUrl left null
+.....WARN: git origin remote unavailable; projectUrl left null
+.WARN: task.json has no completedAtIso; taskEndTime set to null
+.WARN: git origin remote unavailable; projectUrl left null
+......WARN: before.json is unreadable: [Errno 2] No such file or directory: '/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp4k1lrram/.trellis/tasks/08-17-demo/baseline/before.json'; skipping addedCases
+WARN: after.json is unreadable: [Errno 2] No such file or directory: '/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp4k1lrram/.trellis/tasks/08-17-demo/baseline/after.json'; skipping addedCases
+.......WARN: git origin remote unavailable; projectUrl left null
+.WARN: before.json is unreadable: [Errno 2] No such file or directory: '/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp4yqbd3xx/.trellis/tasks/08-17-demo/baseline/before.json'; skipping addedCases
+WARN: after.json is unreadable: [Errno 2] No such file or directory: '/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp4yqbd3xx/.trellis/tasks/08-17-demo/baseline/after.json'; skipping addedCases
+...WARN: before.json is unreadable: [Errno 2] No such file or directory: '/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpl93s9v5u/.trellis/tasks/08-17-demo/baseline/before.json'; skipping addedCases
+WARN: after.json is unreadable: [Errno 2] No such file or directory: '/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpl93s9v5u/.trellis/tasks/08-17-demo/baseline/after.json'; skipping addedCases
+...WARN: git origin remote unavailable; projectUrl left null
+.WARN: git origin remote unavailable; projectUrl left null
+.WARN: git origin remote unavailable; projectUrl left null
+WARN: git origin remote unavailable; projectUrl left null
+.....................................................................................error: meta.prd_confirmed not set — run gate_prd_confirm.py --confirm before activating
+................
+----------------------------------------------------------------------
+Ran 212 tests in 5.002s
+
+OK (skipped=1)
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp96liy444/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "start", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpr8ee0fwx/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp6cy87zq9/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp6cy87zq9/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "start", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpvahsloti/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "start", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp15af_v0r/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "finish", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp15af_v0r/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "finish", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpab15rb07/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "start", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpcb_j590u/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "finish", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpcb_j590u/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "finish", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpliswyyhi/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "start", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpipuhe971/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpipuhe971/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpgkycrdmg/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpxfv8m8m3/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp4k1lrram/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpvgo_yhlb/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpt6m4975l/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpt6m4975l/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpt6m4975l/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpcl_1es7h/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpcl_1es7h/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpnl8tpq7q/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpt5x7tm9y/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpt5x7tm9y/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpt5x7tm9y/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpf10ovwi9/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "start", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmppftl9n2y/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmppftl9n2y/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmp4yqbd3xx/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpam3iqlkc/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpfht0pll2/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpl93s9v5u/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "record-check", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmprwecg8dm/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "finish", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpwjz76o9h/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "start", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpwjz76o9h/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "start", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpiipxrcir/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "start", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpbzub32h0/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "start", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpbzub32h0/.trellis/tasks/08-17-demo/report.json"}
+{"ok": true, "command": "start", "report": "/private/var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpzq7gu0x4/.trellis/tasks/08-17-demo/report.json"}
+FAIL: 1.5 unmet: prd.md missing; warn: research/ has no artifact (recommended, not blocking); implement.jsonl absent (inline platform — row skipped); check.jsonl absent (inline platform — row skipped)
+FAIL: 1.5 unmet: prd.md missing; warn: research/ has no artifact (recommended, not blocking); implement.jsonl absent (inline platform — row skipped); check.jsonl absent (inline platform — row skipped)
+{"error": "Not a valid task directory (no task.json): /var/folders/mq/hy1pytvj1k53x_dr7sk59q4r0000gn/T/tmpl_4_fm0e/.trellis/tasks/sample"}

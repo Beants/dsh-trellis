@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "task": "08-28-test-counts-artifact-first",
+  "ts": "2026-08-28T10:09:42Z",
+  "commands": {
+    "unit": {
+      "command": "node --test test/unit/*.test.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 259,
+      "metrics": {
+        "total": 195,
+        "passed": 195,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "api": {
+      "command": "node --test test/api/*.test.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 556,
+      "metrics": {
+        "total": 89,
+        "passed": 89,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "pyunit": {
+      "command": "python3 -m unittest discover -s .trellis/workflows/ai-native-harness-dev/tests",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 5134
+    }
+  },
+  "captured_task_status": "in_progress",
+  "workspace_sha256": "af1429152c7ccec3a3d76f2eeb49653fa813fdea4962feb6745ad20b8f8c8c72",
+  "workspace_sha256_note": "SHA-256 over sorted (path, content-sha256) of all git-tracked files at snapshot time; null when git is unavailable",
+  "evidence_plan": {
+    "sha256": "a137bb50fc13750f08bb80a462f68428060c408735596cbe3fe4b703af670901"
+  },
+  "plan_sha256": "a137bb50fc13750f08bb80a462f68428060c408735596cbe3fe4b703af670901"
+}

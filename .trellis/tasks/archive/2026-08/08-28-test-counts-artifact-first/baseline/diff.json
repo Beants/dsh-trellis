@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "task": "08-28-test-counts-artifact-first",
+  "before": "baseline/before.json",
+  "after": "baseline/after.json",
+  "new_failures": [],
+  "known_failures": [],
+  "resolved_failures": [],
+  "blocking": false
+}

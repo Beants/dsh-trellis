@@ -1,0 +1,29 @@
+{
+  "id": "test-counts-artifact-first",
+  "name": "test-counts-artifact-first",
+  "title": "测试计数 artifact-first：node:test 解析器 + report 产物字段 + 自报点名探针",
+  "description": "test_metrics 加 node:test(spec/TAP) detector；evidence-plan 命令可选 report 字段(JUnit XML)且不入 plan SHA；gate_result --parse-output 识别 JUnit；delivery_checklist 对仅自报/未知计数的测试门禁亮 WARN",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "Xu",
+  "assignee": "Xu",
+  "createdAt": "2026-08-28",
+  "completedAt": "2026-08-28",
+  "branch": "main",
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": "2f0d20e00bb5e6c55f30dc2e9e50cd3f4e734f8e",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "prd_confirmed": "2026-08-28T09:53:54+00:00",
+    "ac_checked_at": "2026-08-28T10:31:40+00:00"
+  }
+}

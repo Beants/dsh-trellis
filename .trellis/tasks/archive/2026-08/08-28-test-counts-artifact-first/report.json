@@ -1,0 +1,52 @@
+{
+  "testStats": {
+    "totalCases": 284,
+    "bySuite": {
+      "unit": 195,
+      "api": 89
+    },
+    "runs": [
+      {
+        "ts": "2026-08-28T10:10:08Z",
+        "suite": "unit",
+        "total": 195,
+        "passed": 195,
+        "failed": 0,
+        "skipped": 0,
+        "duration_ms": 700,
+        "metrics_source": "parsed"
+      },
+      {
+        "ts": "2026-08-28T10:10:08Z",
+        "suite": "api",
+        "total": 89,
+        "passed": 89,
+        "failed": 0,
+        "skipped": 0,
+        "duration_ms": 600,
+        "metrics_source": "parsed"
+      }
+    ]
+  },
+  "lifecycle": {
+    "humanGates": {
+      "total": 1,
+      "byAnchor": {
+        "activation-approval": 1
+      }
+    },
+    "reviewVerdicts": [
+      {
+        "verdict": "APPROVED",
+        "ts": "2026-08-28T09:54:31Z",
+        "mode": "inline"
+      }
+    ],
+    "phases": [
+      {
+        "status": "in_progress",
+        "enteredAt": "2026-08-28T09:54:31Z"
+      }
+    ]
+  }
+}
