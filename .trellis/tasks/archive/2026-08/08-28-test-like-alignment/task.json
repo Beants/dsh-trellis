@@ -1,0 +1,29 @@
+{
+  "id": "test-like-alignment",
+  "name": "test-like-alignment",
+  "title": "test-like 一致性收尾：report_store 对齐子串规则 + 探针互引注释",
+  "description": "report_store._is_test_like_gate 对齐 baseline 子串规则（skill-tests 分歧收口）；delivery_checklist 探针补 JS 镜像反向注释",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P3",
+  "creator": "Xu",
+  "assignee": "Xu",
+  "createdAt": "2026-08-28",
+  "completedAt": "2026-08-28",
+  "branch": null,
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": "182aa68ae463ebae3285870f4be9dff81e26de1a",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "prd_confirmed": "2026-08-28T13:23:52+00:00",
+    "ac_checked_at": "2026-08-28T13:33:06+00:00"
+  }
+}

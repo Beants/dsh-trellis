@@ -1,0 +1,7 @@
+{"file": ".trellis/tasks/08-28-test-like-alignment/prd.md", "reason": "US-001/002 验收与 §4 禁止项（baseline 不动、无行为级探针变更、无词表字面量新增）"}
+{"file": ".trellis/spec/guides/marketplace-sync-guide.md", "reason": "marketplace-first 七步与提交卫生（两个语义单元合并为一个收尾提交的倾向）"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/report_store.py", "reason": "改动点一：_is_test_like_gate(:231-235) startswith 改子串，对齐 baseline._is_test_like_key"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/delivery_checklist.py", "reason": "改动点二：探针(:317 附近)补 JS 镜像反向注释（lib/status-source.js test-count-provenance），纯注释零行为"}
+{"file": ".trellis/workflows/ai-native-harness-dev/tests/test_report_store.py", "reason": "UT-001/002 落位——更新 pyunit 任务 UT-008 半边断言（skill-tests False→True）并删旁注"}
+{"file": ".trellis/workflows/ai-native-harness-dev/tests/test_workflow_runtime.py", "reason": "探针既有三态用例所在——行为不变回归锚点；UT-003 断言探针注释字样的用例可落此文件"}
+{"file": "lib/status-source.js", "reason": "只读对照——JS 侧镜像（isTestLikeKey/test-count-provenance）是反向注释要指认的对象，不得改动"}

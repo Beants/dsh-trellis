@@ -1,0 +1,6 @@
+{"schema":1,"ts":"2026-08-28T13:23:59Z","task":"08-28-test-like-alignment","kind":"review-verdict","verdict":"APPROVED","mode":"inline","summary":"inline plan review：轻量微任务，prd ✓/context ✓/no-placeholders ✓"}
+{"schema":1,"ts":"2026-08-28T13:23:59Z","task":"08-28-test-like-alignment","kind":"human-gate","anchor":"activation-approval","summary":"用户批准（'干'）"}
+{"schema":1,"ts":"2026-08-28T13:23:59Z","task":"08-28-test-like-alignment","kind":"phase-transition","fromStatus":"planning","toStatus":"in_progress","summary":"evidence_activate 完成"}
+{"schema":1,"ts":"2026-08-28T13:29:29Z","task":"08-28-test-like-alignment","kind":"dispatch","role":"implement","status":"DONE","filesTouched":3,"summary":"implement agent 5ea13dc5 终态：子串对齐 + 互引注释 + 2 UT，worktree 227 OK；marketplace 已应用提交，本地同步 227 OK"}
+{"schema":1,"ts":"2026-08-28T13:33:06Z","task":"08-28-test-like-alignment","kind":"dispatch","role":"check","status":"DONE","filesTouched":1,"summary":"check agent 7f74d062 终态：6 项矩阵全绿（双谓词 11-id PARITY OK、IT-002 修正版复跑、cmp ×3 IDENTICAL、baseline/gate_result/JS 零触碰），合并报告落盘，零自修"}
+{"schema":1,"ts":"2026-08-28T13:33:06Z","task":"test-like-alignment","kind":"phase-transition","fromStatus":"in_progress","toStatus":"completed","summary":"task archived; status completed; commit 182aa68"}

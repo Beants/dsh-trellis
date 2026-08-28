@@ -1,0 +1,4 @@
+{"file": ".trellis/tasks/08-28-test-like-alignment/prd.md", "reason": "验收清单——三处判定同语义、既有 id 零回归、注释纯性"}
+{"file": ".trellis/tasks/08-28-test-like-alignment/test-plan-unit.md", "reason": "UT-001~003 基线"}
+{"file": ".trellis/tasks/08-28-test-like-alignment/test-plan-integration.md", "reason": "IT-001/002 基线（同批事件两侧归类一致性）"}
+{"file": ".trellis/spec/guides/marketplace-sync-guide.md", "reason": "§8 验收清单——触及文件一致、同构、对账"}
