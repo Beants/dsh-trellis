@@ -61,6 +61,7 @@ dashboard 等通用 consumer 读取旧任务时，缺失文件仍显示为 `unkn
 - 每项命令可选 `skip_before`（bool，默认 `false`）：before 阶段跳过该命令（如依赖完整实现才能跑的长时 e2e）。
 - 每项命令可选 `timeout_seconds`（正整数或 `null`，默认 `null`，即使用 baseline 默认 600s 超时）。
 - 每项命令可选 `coverage`（非空 string 或 `null`）：该命令产出的覆盖率产物路径（相对 snapshot 的执行目录，即 `--cwd`，默认项目根），如 `"coverage/coverage-summary.json"`。snapshot 执行后读取该文件并把百分比合入 `metrics.coverage`；声明了但文件缺失只 WARN 不阻断。runner 无关——支持 coverage-summary.json（istanbul/v8）、lcov.info、coverage.xml（cobertura）。信任模型：路径来自已 review 的 plan（只读消费，不落盘到路径本身），不做沙箱。
+- 每项命令可选 `report`（非空 string 或 `null`，语义同 `coverage`）：该命令产出的标准测试报告产物路径（JUnit XML；相对 snapshot 的执行目录，即 `--cwd`，默认项目根），如 `"reports/junit.xml"`。snapshot 执行后优先从该产物解析用例计数（`<testsuites>` 聚合或 `<testsuite>` 逐 suite 求和：failed = failures+errors、skipped 含 disabled、passed = total−failed−skipped，下限 0；无 `tests` 属性的 suite 降级按其 `<testcase>` 结构计数——total = testcase 数、含 `<failure>`/`<error>` 子元素计 failed、含 `<skipped>` 计 skipped，node 的 junit reporter 即此变体），产物缺失或不可解析只 WARN 一条并回落 stdout 解析，不阻断。与 `skip_before` / `timeout_seconds` / `coverage` 一样不参与 canonical plan SHA。
 - 命令保留既有 shell 执行语义；plan 校验是防漏项机制，不是权限沙箱。调用者仍须获得运行这些命令所需的授权。
 
 确实没有适用的可执行回归检查时使用 `not_applicable`：
@@ -129,6 +130,7 @@ dashboard 等通用 consumer 读取旧任务时，缺失文件仍显示为 `unkn
 - 覆盖率读 evidence-plan 声明的标准产物文件（coverage-summary.json / lcov.info / coverage.xml），不解析 stdout——跨 runner 通用。
 - 每条携带 metrics 的 test 类 gate 事件即一条"测试运行记录"；`report_store.py record-check` 据此重建 report.json 的 `testStats.runs`。
 - 来源标注：`parsed` 由 `gate_result.py --parse-output` 经 `test_metrics.parse_counts` 从已保存的 runner 输出解析得出；`inline` 由 `--metrics` 内联 JSON 自报得出。事件无 `metrics` 时无 `metrics_source`；`report_store.py record-check` 将该键原样透传进 `testStats.runs[]`（旧事件无此键则 run 无此键，缺失 = unknown）。
+- stdout 正则识别 node:test 的 spec（`ℹ tests/pass/fail/...`）与 TAP（`# tests/...`）汇总块（`todo` 计 skipped、`cancelled` 只计 total；截断输出不产出计数）；evidence-plan 声明了 `report`（JUnit XML）的命令在 snapshot 中产物优先——产物缺失/不可解析时 WARN 后回落 stdout 正则，`--parse-output` 对 `<?xml` 开头的 JUnit 内容同样走产物语义解析。
 
 ### Gate Enum
 
