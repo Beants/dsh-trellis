@@ -1,0 +1,28 @@
+{
+  "id": "metrics-provenance",
+  "name": "metrics-provenance",
+  "title": "测试 metrics 来源标注 + addedCases 防误读",
+  "description": "gate_result 事件记录 metrics_source(parsed|inline)；report_store addedCases 附带 before/after 原始 total 防净差误读",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "Xu",
+  "assignee": "Xu",
+  "createdAt": "2026-08-28",
+  "completedAt": "2026-08-28",
+  "branch": "main",
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": "2efe81ee63a9d8fa62f50cfcd10f9988b7e5bc54",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "prd_confirmed": "2026-08-28T07:16:35+00:00"
+  }
+}

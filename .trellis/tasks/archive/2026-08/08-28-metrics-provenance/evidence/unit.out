@@ -1,0 +1,1180 @@
+TAP version 13
+# Subtest: default limit=10 returns a cross-month window regrouped by month
+ok 1 - default limit=10 returns a cross-month window regrouped by month
+  ---
+  duration_ms: 20.7135
+  type: 'test'
+  ...
+# Subtest: offset paging: second page joins the first with no overlap, no gap
+ok 2 - offset paging: second page joins the first with no overlap, no gap
+  ---
+  duration_ms: 14.516
+  type: 'test'
+  ...
+# Subtest: total is independent of the page window
+ok 3 - total is independent of the page window
+  ---
+  duration_ms: 10.878083
+  type: 'test'
+  ...
+# Subtest: offset ≥ total yields an empty window but keeps total
+ok 4 - offset ≥ total yields an empty window but keeps total
+  ---
+  duration_ms: 8.050584
+  type: 'test'
+  ...
+# Subtest: within a month the sort key is at(mtime) desc; dirname is the tiebreak, id never
+ok 5 - within a month the sort key is at(mtime) desc; dirname is the tiebreak, id never
+  ---
+  duration_ms: 3.784209
+  type: 'test'
+  ...
+# Subtest: fault tolerance: corrupt dirs skipped, empty months drop, no archive dir → empty
+ok 6 - fault tolerance: corrupt dirs skipped, empty months drop, no archive dir → empty
+  ---
+  duration_ms: 5.045042
+  type: 'test'
+  ...
+# Subtest: countArchiveTotal: dir count over valid months, no task.json validation
+ok 7 - countArchiveTotal: dir count over valid months, no task.json validation
+  ---
+  duration_ms: 4.662792
+  type: 'test'
+  ...
+# Subtest: parseArchiveQuery: explicit params pass through, missing default to 10/0
+ok 8 - parseArchiveQuery: explicit params pass through, missing default to 10/0
+  ---
+  duration_ms: 0.176791
+  type: 'test'
+  ...
+# Subtest: parseArchiveQuery: numeric clamping and non-numeric fallback
+ok 9 - parseArchiveQuery: numeric clamping and non-numeric fallback
+  ---
+  duration_ms: 0.328375
+  type: 'test'
+  ...
+# Subtest: parseArchiveQuery: non-absolute or missing cwd → 400 with exact message
+ok 10 - parseArchiveQuery: non-absolute or missing cwd → 400 with exact message
+  ---
+  duration_ms: 0.530708
+  type: 'test'
+  ...
+# Subtest: manual taskId resolves an archived task by meta.id (view-only)
+ok 11 - manual taskId resolves an archived task by meta.id (view-only)
+  ---
+  duration_ms: 2.246917
+  type: 'test'
+  ...
+# Subtest: manual taskId resolves an archived task by dir basename
+ok 12 - manual taskId resolves an archived task by dir basename
+  ---
+  duration_ms: 1.80975
+  type: 'test'
+  ...
+# Subtest: un-archived task wins a same-id race against the archive
+ok 13 - un-archived task wins a same-id race against the archive
+  ---
+  duration_ms: 2.051792
+  type: 'test'
+  ...
+# Subtest: unknown manual taskId still falls through to the pointer chain
+ok 14 - unknown manual taskId still falls through to the pointer chain
+  ---
+  duration_ms: 2.522125
+  type: 'test'
+  ...
+# Subtest: UT-020 活动任务草稿：含 id / trellis-continue / task.py current 字面
+ok 15 - UT-020 活动任务草稿：含 id / trellis-continue / task.py current 字面
+  ---
+  duration_ms: 0.495917
+  type: 'test'
+  ...
+# Subtest: UT-021 归档任务草稿：征求同意语义，不含 trellis-continue
+ok 16 - UT-021 归档任务草稿：征求同意语义，不含 trellis-continue
+  ---
+  duration_ms: 0.081916
+  type: 'test'
+  ...
+# Subtest: UT-001 parsePorcelain parses plain entries
+ok 17 - UT-001 parsePorcelain parses plain entries
+  ---
+  duration_ms: 1.640625
+  type: 'test'
+  ...
+# Subtest: UT-002 parsePorcelain keeps the destination of renames
+ok 18 - UT-002 parsePorcelain keeps the destination of renames
+  ---
+  duration_ms: 0.230042
+  type: 'test'
+  ...
+# Subtest: UT-003 parsePorcelain unquotes paths and survives CRLF
+ok 19 - UT-003 parsePorcelain unquotes paths and survives CRLF
+  ---
+  duration_ms: 0.26175
+  type: 'test'
+  ...
+# Subtest: UT-004 parsePorcelain tolerates empty and malformed input
+ok 20 - UT-004 parsePorcelain tolerates empty and malformed input
+  ---
+  duration_ms: 0.338458
+  type: 'test'
+  ...
+# Subtest: UT-005 filterGuardIgnored drops Trellis runtime and bytecode, keeps real files
+ok 21 - UT-005 filterGuardIgnored drops Trellis runtime and bytecode, keeps real files
+  ---
+  duration_ms: 0.406375
+  type: 'test'
+  ...
+# Subtest: UT-006 collectGitGuard returns ok with dirty and capped recent
+ok 22 - UT-006 collectGitGuard returns ok with dirty and capped recent
+  ---
+  duration_ms: 0.219541
+  type: 'test'
+  ...
+# Subtest: UT-007 collectGitGuard skips on non-repo (exit 128)
+ok 23 - UT-007 collectGitGuard skips on non-repo (exit 128)
+  ---
+  duration_ms: 0.181625
+  type: 'test'
+  ...
+# Subtest: UT-008 collectGitGuard skips on timeout (killed/SIGTERM)
+ok 24 - UT-008 collectGitGuard skips on timeout (killed/SIGTERM)
+  ---
+  duration_ms: 0.079125
+  type: 'test'
+  ...
+# Subtest: UT-009 collectGitGuard skips when git binary is missing (ENOENT)
+ok 25 - UT-009 collectGitGuard skips when git binary is missing (ENOENT)
+  ---
+  duration_ms: 0.279166
+  type: 'test'
+  ...
+# Subtest: collectGitGuard: log failure degrades to empty recent, guard stays ok
+ok 26 - collectGitGuard: log failure degrades to empty recent, guard stays ok
+  ---
+  duration_ms: 0.317292
+  type: 'test'
+  ...
+# Subtest: UT-010 renderGitGuard renders clean / dirty / skip blocks
+ok 27 - UT-010 renderGitGuard renders clean / dirty / skip blocks
+  ---
+  duration_ms: 0.151833
+  type: 'test'
+  ...
+# Subtest: UT-022 clampWidth：100→280 / 420→420 / 999→720 / NaN→420
+ok 28 - UT-022 clampWidth：100→280 / 420→420 / 999→720 / NaN→420
+  ---
+  duration_ms: 0.416917
+  type: 'test'
+  ...
+# Subtest: UT-023 copyText 降级序：clipboard → textarea 选中 → failed
+ok 29 - UT-023 copyText 降级序：clipboard → textarea 选中 → failed
+  ---
+  duration_ms: 0.67325
+  type: 'test'
+  ...
+# Subtest: UT-001 callId 配对成功：done / durMs / childId / kind
+ok 30 - UT-001 callId 配对成功：done / durMs / childId / kind
+  ---
+  duration_ms: 0.92525
+  type: 'test'
+  ...
+# Subtest: UT-002 result 带错误（data.error 对象 / 首块 isError）→ status error
+ok 31 - UT-002 result 带错误（data.error 对象 / 首块 isError）→ status error
+  ---
+  duration_ms: 1.167375
+  type: 'test'
+  ...
+# Subtest: UT-003 流式卡合并：chunk 收集 + assistant/message 原位落定，单一条目
+ok 32 - UT-003 流式卡合并：chunk 收集 + assistant/message 原位落定，单一条目
+  ---
+  duration_ms: 0.183333
+  type: 'test'
+  ...
+# Subtest: UT-004 中断判定：step/end 已到且无最终 message → interrupted 保留片段
+ok 33 - UT-004 中断判定：step/end 已到且无最终 message → interrupted 保留片段
+  ---
+  duration_ms: 0.096042
+  type: 'test'
+  ...
+# Subtest: UT-005 finish error 保留 failCode
+ok 34 - UT-005 finish error 保留 failCode
+  ---
+  duration_ms: 0.125541
+  type: 'test'
+  ...
+# Subtest: UT-006 重试链：retry-started 回填 startedAt；落定后不产出条目
+ok 35 - UT-006 重试链：retry-started 回填 startedAt；落定后不产出条目
+  ---
+  duration_ms: 0.234583
+  type: 'test'
+  ...
+# Subtest: UT-007 childId 提取边界：不足 27 位尾巴 → null
+ok 36 - UT-007 childId 提取边界：不足 27 位尾巴 → null
+  ---
+  duration_ms: 0.128875
+  type: 'test'
+  ...
+# Subtest: UT-008 trellis 判定：prompt 不含/含（大小写不敏感）
+ok 37 - UT-008 trellis 判定：prompt 不含/含（大小写不敏感）
+  ---
+  duration_ms: 0.11675
+  type: 'test'
+  ...
+# Subtest: UT-009 噪声过滤：非用户源且空内容的 user/message 不参与任何输出
+ok 38 - UT-009 噪声过滤：非用户源且空内容的 user/message 不参与任何输出
+  ---
+  duration_ms: 0.368792
+  type: 'test'
+  ...
+# Subtest: UT-010 缺 seq 事件跳过：不抛错、不产出
+ok 39 - UT-010 缺 seq 事件跳过：不抛错、不产出
+  ---
+  duration_ms: 0.333292
+  type: 'test'
+  ...
+# Subtest: UT-003b 子代理工具白名单：非派发类 tool/call 不进 subagentCalls
+ok 40 - UT-003b 子代理工具白名单：非派发类 tool/call 不进 subagentCalls
+  ---
+  duration_ms: 1.237
+  type: 'test'
+  ...
+# Subtest: UT-011 三级降级链：query 全量 / sessions 内存 / persistence 增量
+ok 41 - UT-011 三级降级链：query 全量 / sessions 内存 / persistence 增量
+  ---
+  duration_ms: 0.494959
+  type: 'test'
+  ...
+# Subtest: UT-012 全部服务缺失：available=false + degraded=[session-log]，不抛
+ok 42 - UT-012 全部服务缺失：available=false + degraded=[session-log]，不抛
+  ---
+  duration_ms: 0.076541
+  type: 'test'
+  ...
+# Subtest: UT-013 count 缓存：事件数不变零重解析；+2 恰好重解析一次
+ok 43 - UT-013 count 缓存：事件数不变零重解析；+2 恰好重解析一次
+  ---
+  duration_ms: 0.107125
+  type: 'test'
+  ...
+# Subtest: UT-014 agents 不可用：agentStatus=null 且 degraded 含 agents
+ok 44 - UT-014 agents 不可用：agentStatus=null 且 degraded 含 agents
+  ---
+  duration_ms: 0.178916
+  type: 'test'
+  ...
+# Subtest: UT-015 子会话摘要：summarizeChild 计数/当前工具/预览；读不到 → 字段缺省
+ok 45 - UT-015 子会话摘要：summarizeChild 计数/当前工具/预览；读不到 → 字段缺省
+  ---
+  duration_ms: 0.225042
+  type: 'test'
+  ...
+# Subtest: UT-016 序列化 cap：预览截短 + 砍至最近 5 条 + live-truncated 标记
+ok 46 - UT-016 序列化 cap：预览截短 + 砍至最近 5 条 + live-truncated 标记
+  ---
+  duration_ms: 0.275041
+  type: 'test'
+  ...
+# Subtest: AW-UT-001 running 超 stallMinutes 产出且仅产出一条 subagent-stall
+ok 47 - AW-UT-001 running 超 stallMinutes 产出且仅产出一条 subagent-stall
+  ---
+  duration_ms: 0.109458
+  type: 'test'
+  ...
+# Subtest: AW-UT-002 已完成（done/error）派发不产出 subagent-stall
+ok 48 - AW-UT-002 已完成（done/error）派发不产出 subagent-stall
+  ---
+  duration_ms: 0.045583
+  type: 'test'
+  ...
+# Subtest: AW-UT-003 startedMs null 跳过（不抛异常）
+ok 49 - AW-UT-003 startedMs null 跳过（不抛异常）
+  ---
+  duration_ms: 0.045041
+  type: 'test'
+  ...
+# Subtest: AW-UT-004 不传 opts 向后兼容：无 nowMs 则零 stall 条目，既有行为不变
+ok 50 - AW-UT-004 不传 opts 向后兼容：无 nowMs 则零 stall 条目，既有行为不变
+  ---
+  duration_ms: 0.037667
+  type: 'test'
+  ...
+# Subtest: UT-001 no settings provider: get() returns schema-normalized entry config
+ok 51 - UT-001 no settings provider: get() returns schema-normalized entry config
+  ---
+  duration_ms: 1.01225
+  type: 'test'
+  ...
+# Subtest: UT-002 user document layer overrides base (scope.get() wins)
+ok 52 - UT-002 user document layer overrides base (scope.get() wins)
+  ---
+  duration_ms: 0.177625
+  type: 'test'
+  ...
+# Subtest: UT-003 scope.get() undefined falls back to base
+ok 53 - UT-003 scope.get() undefined falls back to base
+  ---
+  duration_ms: 0.145667
+  type: 'test'
+  ...
+# Subtest: UT-004 register failure warns and falls back to entry config
+ok 54 - UT-004 register failure warns and falls back to entry config
+  ---
+  duration_ms: 0.133417
+  type: 'test'
+  ...
+# Subtest: UT-005 watch fans out through the scope and disposes cleanly
+ok 55 - UT-005 watch fans out through the scope and disposes cleanly
+  ---
+  duration_ms: 0.1105
+  type: 'test'
+  ...
+# Subtest: UT-006 register receives namespace, schema, and normalized base
+ok 56 - UT-006 register receives namespace, schema, and normalized base
+  ---
+  duration_ms: 0.080667
+  type: 'test'
+  ...
+# Subtest: UT-007 plugin Config schema: liveExecution defaults to true
+ok 57 - UT-007 plugin Config schema: liveExecution defaults to true
+  ---
+  duration_ms: 24.066708
+  type: 'test'
+  ...
+# Subtest: UT-404a 每个 spec 层 index.md 的相对链接目标都存在
+ok 58 - UT-404a 每个 spec 层 index.md 的相对链接目标都存在
+  ---
+  duration_ms: 3.424208
+  type: 'test'
+  ...
+# Subtest: UT-404b 每个层的非 index 兄弟 .md 都被该层 index 引用（双向完整，含 guides）
+ok 59 - UT-404b 每个层的非 index 兄弟 .md 都被该层 index 引用（双向完整，含 guides）
+  ---
+  duration_ms: 2.765625
+  type: 'test'
+  ...
+# Subtest: UT-405 spec 正文无 TBD / To be filled / <...> 占位符残留（围栏内豁免）
+ok 60 - UT-405 spec 正文无 TBD / To be filled / <...> 占位符残留（围栏内豁免）
+  ---
+  duration_ms: 13.794667
+  type: 'test'
+  ...
+# Subtest: UT-406 自测：占位符扫描区分围栏内外，失败消息带 文件+行+内容
+ok 61 - UT-406 自测：占位符扫描区分围栏内外，失败消息带 文件+行+内容
+  ---
+  duration_ms: 0.268417
+  type: 'test'
+  ...
+# Subtest: UT-406 自测：链接提取跳过绝对 URL 与纯锚点，悬空目标检查报 文件+行
+ok 62 - UT-406 自测：链接提取跳过绝对 URL 与纯锚点，悬空目标检查报 文件+行
+  ---
+  duration_ms: 1.055833
+  type: 'test'
+  ...
+# Subtest: UT-406 自测：兄弟登记检查对未登记文件给出可读违例
+ok 63 - UT-406 自测：兄弟登记检查对未登记文件给出可读违例
+  ---
+  duration_ms: 0.124917
+  type: 'test'
+  ...
+# Subtest: UT-009 精确会话指针优先
+ok 64 - UT-009 精确会话指针优先
+  ---
+  duration_ms: 11.008833
+  type: 'test'
+  ...
+# Subtest: UT-010 双指针且无身份 refuse-to-guess
+ok 65 - UT-010 双指针且无身份 refuse-to-guess
+  ---
+  duration_ms: 4.917959
+  type: 'test'
+  ...
+# Subtest: UT-011 单文件兜底
+ok 66 - UT-011 单文件兜底
+  ---
+  duration_ms: 4.534208
+  type: 'test'
+  ...
+# Subtest: UT-012 legacy 兜底与空态
+ok 67 - UT-012 legacy 兜底与空态
+  ---
+  duration_ms: 5.336084
+  type: 'test'
+  ...
+# Subtest: UT-019 分级推导
+ok 68 - UT-019 分级推导
+  ---
+  duration_ms: 3.331167
+  type: 'test'
+  ...
+# Subtest: UT-020 阶段缺失检测
+ok 69 - UT-020 阶段缺失检测
+  ---
+  duration_ms: 4.577084
+  type: 'test'
+  ...
+# Subtest: UT-021 卡住判定
+ok 70 - UT-021 卡住判定
+  ---
+  duration_ms: 3.6365
+  type: 'test'
+  ...
+# Subtest: UT-022 PRD 待确认 critical
+ok 71 - UT-022 PRD 待确认 critical
+  ---
+  duration_ms: 1.541959
+  type: 'test'
+  ...
+# Subtest: UT-023 熔断阈值触发
+ok 72 - UT-023 熔断阈值触发
+  ---
+  duration_ms: 0.323333
+  type: 'test'
+  ...
+# Subtest: UT-024 新增失败未解决
+ok 73 - UT-024 新增失败未解决
+  ---
+  duration_ms: 0.356333
+  type: 'test'
+  ...
+# Subtest: UT-025 连败与卡住 warning
+ok 74 - UT-025 连败与卡住 warning
+  ---
+  duration_ms: 0.144958
+  type: 'test'
+  ...
+# Subtest: UT-026 安心态
+ok 75 - UT-026 安心态
+  ---
+  duration_ms: 0.094917
+  type: 'test'
+  ...
+# Subtest: UT-031 listActiveTasks：排除 archive/、跳过损坏 task.json、in_progress 优先
+ok 76 - UT-031 listActiveTasks：排除 archive/、跳过损坏 task.json、in_progress 优先
+  ---
+  duration_ms: 4.093459
+  type: 'test'
+  ...
+# Subtest: UT-032 listActiveTasks：空目录 → []
+ok 77 - UT-032 listActiveTasks：空目录 → []
+  ---
+  duration_ms: 1.485875
+  type: 'test'
+  ...
+# Subtest: UT-033 resolveActiveTask：手动 taskId 命中 → source:manual
+ok 78 - UT-033 resolveActiveTask：手动 taskId 命中 → source:manual
+  ---
+  duration_ms: 2.305708
+  type: 'test'
+  ...
+# Subtest: UT-034 resolveActiveTask：路径遍历 → 静默回退常规链
+ok 79 - UT-034 resolveActiveTask：路径遍历 → 静默回退常规链
+  ---
+  duration_ms: 2.542458
+  type: 'test'
+  ...
+# Subtest: UT-035 resolveActiveTask：未知 taskId → 静默回退常规链
+ok 80 - UT-035 resolveActiveTask：未知 taskId → 静默回退常规链
+  ---
+  duration_ms: 1.854291
+  type: 'test'
+  ...
+# Subtest: UT-036 resolveActiveTask：有效指针兜底（两指针其一已归档）
+ok 81 - UT-036 resolveActiveTask：有效指针兜底（两指针其一已归档）
+  ---
+  duration_ms: 2.048042
+  type: 'test'
+  ...
+# Subtest: UT-037 resolveActiveTask：两有效指针 → 不兜底
+ok 82 - UT-037 resolveActiveTask：两有效指针 → 不兜底
+  ---
+  duration_ms: 2.232208
+  type: 'test'
+  ...
+# Subtest: UT-038 listActiveTasks：id 用 meta.id 而非目录名
+ok 83 - UT-038 listActiveTasks：id 用 meta.id 而非目录名
+  ---
+  duration_ms: 1.879666
+  type: 'test'
+  ...
+# Subtest: UT-039 resolveActiveTask：手动 taskId 按 meta.id 命中（目录名不同时）
+ok 84 - UT-039 resolveActiveTask：手动 taskId 按 meta.id 命中（目录名不同时）
+  ---
+  duration_ms: 1.748459
+  type: 'test'
+  ...
+# Subtest: UT-040 resolveActiveTask：手动 taskId 按目录名仍命中（fast path）
+ok 85 - UT-040 resolveActiveTask：手动 taskId 按目录名仍命中（fast path）
+  ---
+  duration_ms: 1.38025
+  type: 'test'
+  ...
+# Subtest: UT-042 证据滞后告警：门禁晚于证据 >1 分钟（execute·checking）
+ok 86 - UT-042 证据滞后告警：门禁晚于证据 >1 分钟（execute·checking）
+  ---
+  duration_ms: 0.14775
+  type: 'test'
+  ...
+# Subtest: UT-042b 证据滞后告警：finish 段同样触发
+ok 87 - UT-042b 证据滞后告警：finish 段同样触发
+  ---
+  duration_ms: 0.209959
+  type: 'test'
+  ...
+# Subtest: UT-043 证据滞后不触发：门禁新于证据
+ok 88 - UT-043 证据滞后不触发：门禁新于证据
+  ---
+  duration_ms: 0.058541
+  type: 'test'
+  ...
+# Subtest: UT-044 证据滞后不触发：skew <60 秒
+ok 89 - UT-044 证据滞后不触发：skew <60 秒
+  ---
+  duration_ms: 0.04625
+  type: 'test'
+  ...
+# Subtest: UT-045 证据滞后不触发：execute·implementing（质量检查未开始）
+ok 90 - UT-045 证据滞后不触发：execute·implementing（质量检查未开始）
+  ---
+  duration_ms: 0.040041
+  type: 'test'
+  ...
+# Subtest: UT-047 planning + prdConfirmed → plan/prd-confirmed，pillLabel 规划
+ok 91 - UT-047 planning + prdConfirmed → plan/prd-confirmed，pillLabel 规划
+  ---
+  duration_ms: 2.12175
+  type: 'test'
+  ...
+# Subtest: UT-048 planning + 未确认 → awaiting-prd，pillLabel 规划·待确认
+ok 92 - UT-048 planning + 未确认 → awaiting-prd，pillLabel 规划·待确认
+  ---
+  duration_ms: 2.483333
+  type: 'test'
+  ...
+# Subtest: UT-049 in_progress + check 相 gate 事件 → execute/checking，pillLabel 执行·检查
+ok 93 - UT-049 in_progress + check 相 gate 事件 → execute/checking，pillLabel 执行·检查
+  ---
+  duration_ms: 1.940708
+  type: 'test'
+  ...
+# Subtest: UT-050 in_progress 无任何 gate → execute/implementing，pillLabel 执行·实现
+ok 94 - UT-050 in_progress 无任何 gate → execute/implementing，pillLabel 执行·实现
+  ---
+  duration_ms: 2.074958
+  type: 'test'
+  ...
+# Subtest: UT-051 finish 相信号 → finish/finishing，pillLabel 收尾中
+ok 95 - UT-051 finish 相信号 → finish/finishing，pillLabel 收尾中
+  ---
+  duration_ms: 2.073042
+  type: 'test'
+  ...
+# Subtest: UT-052 completed → finish/done，pillLabel 已完成，无缺失上报
+ok 96 - UT-052 completed → finish/done，pillLabel 已完成，无缺失上报
+  ---
+  duration_ms: 1.982416
+  type: 'test'
+  ...
+# Subtest: UT-053 complex 级 execute 段缺 acceptance-matrix → 报在 plan 段
+ok 97 - UT-053 complex 级 execute 段缺 acceptance-matrix → 报在 plan 段
+  ---
+  duration_ms: 1.707
+  type: 'test'
+  ...
+# Subtest: UT-054 derivePhaseSegments：解析 workflow.md H2 Phase 标题
+ok 98 - UT-054 derivePhaseSegments：解析 workflow.md H2 Phase 标题
+  ---
+  duration_ms: 0.332583
+  type: 'test'
+  ...
+# Subtest: UT-055 derivePhaseSegments：仅 Phase Index 块兜底
+ok 99 - UT-055 derivePhaseSegments：仅 Phase Index 块兜底
+  ---
+  duration_ms: 0.123916
+  type: 'test'
+  ...
+# Subtest: UT-056 derivePhaseSegments：空/垃圾/非字符串 → null
+ok 100 - UT-056 derivePhaseSegments：空/垃圾/非字符串 → null
+  ---
+  duration_ms: 0.060917
+  type: 'test'
+  ...
+# Subtest: UT-057 derivePhaseSegments：非 ascii 标题 → phase-<n> id
+ok 101 - UT-057 derivePhaseSegments：非 ascii 标题 → phase-<n> id
+  ---
+  duration_ms: 0.115292
+  type: 'test'
+  ...
+# Subtest: UT-058 loadPhaseMap：缺失 → null；损坏 JSON → null（不抛）
+ok 102 - UT-058 loadPhaseMap：缺失 → null；损坏 JSON → null（不抛）
+  ---
+  duration_ms: 1.149709
+  type: 'test'
+  ...
+# Subtest: UT-059 loadPhaseMap：合法文件 → 解析结果
+ok 103 - UT-059 loadPhaseMap：合法文件 → 解析结果
+  ---
+  duration_ms: 0.96075
+  type: 'test'
+  ...
+# Subtest: UT-060 无 phase-map.json → 与 AC15 内置默认逐字段一致（等价条款）
+ok 104 - UT-060 无 phase-map.json → 与 AC15 内置默认逐字段一致（等价条款）
+  ---
+  duration_ms: 3.503708
+  type: 'test'
+  ...
+# Subtest: UT-061 phase-map.json 覆盖：label 与产物归组跟随 map
+ok 105 - UT-061 phase-map.json 覆盖：label 与产物归组跟随 map
+  ---
+  duration_ms: 2.08125
+  type: 'test'
+  ...
+# Subtest: UT-062 漂移检测：workflow.md 第四段标题（无 map 文件）→ phase-map-drift info
+ok 106 - UT-062 漂移检测：workflow.md 第四段标题（无 map 文件）→ phase-map-drift info
+  ---
+  duration_ms: 0.102583
+  type: 'test'
+  ...
+# Subtest: UT-063 PRD 确认后修订：mtime 晚于确认时间戳 → prd-revised warning
+ok 107 - UT-063 PRD 确认后修订：mtime 晚于确认时间戳 → prd-revised warning
+  ---
+  duration_ms: 0.130875
+  type: 'test'
+  ...
+# Subtest: UT-064 确认晚于最后修改 → 无告警
+ok 108 - UT-064 确认晚于最后修改 → 无告警
+  ---
+  duration_ms: 0.044
+  type: 'test'
+  ...
+# Subtest: UT-065 布尔 true 旧形态 → 无告警（无时间戳可比，静默降级）
+ok 109 - UT-065 布尔 true 旧形态 → 无告警（无时间戳可比，静默降级）
+  ---
+  duration_ms: 0.039875
+  type: 'test'
+  ...
+# Subtest: UT-066 未确认 → 无 prd-revised，prd-confirm critical 照常
+ok 110 - UT-066 未确认 → 无 prd-revised，prd-confirm critical 照常
+  ---
+  duration_ms: 0.03675
+  type: 'test'
+  ...
+# Subtest: UT-067 60 秒偏移守卫：mtime 晚确认 30 秒 → 无告警
+ok 111 - UT-067 60 秒偏移守卫：mtime 晚确认 30 秒 → 无告警
+  ---
+  duration_ms: 0.054916
+  type: 'test'
+  ...
+# Subtest: UT-068 readTaskMeta：prdConfirmedAt 三形态
+ok 112 - UT-068 readTaskMeta：prdConfirmedAt 三形态
+  ---
+  duration_ms: 0.061542
+  type: 'test'
+  ...
+# Subtest: UT-069 parseWorkflowSteps：真实标题形态
+ok 113 - UT-069 parseWorkflowSteps：真实标题形态
+  ---
+  duration_ms: 0.096292
+  type: 'test'
+  ...
+# Subtest: UT-070 parseWorkflowSteps：无标题/非字符串 → null
+ok 114 - UT-070 parseWorkflowSteps：无标题/非字符串 → null
+  ---
+  duration_ms: 0.080459
+  type: 'test'
+  ...
+# Subtest: UT-071 锚点判定：artifact 双文件 / gatePhase / taskField / track:false
+ok 115 - UT-071 锚点判定：artifact 双文件 / gatePhase / taskField / track:false
+  ---
+  duration_ms: 2.720542
+  type: 'test'
+  ...
+# Subtest: UT-072 锚点判定：单边 artifact2 缺失 → 不 done；taskField null vs 非空
+ok 116 - UT-072 锚点判定：单边 artifact2 缺失 → 不 done；taskField null vs 非空
+  ---
+  duration_ms: 1.943834
+  type: 'test'
+  ...
+# Subtest: UT-078 commit 锚点 completed 豁免：归档任务不得永远「待 commit」
+ok 117 - UT-078 commit 锚点 completed 豁免：归档任务不得永远「待 commit」
+  ---
+  duration_ms: 1.817666
+  type: 'test'
+  ...
+# Subtest: UT-073 deriveSteps：当前步推断落在最高 done 之后的第一个 tracked
+ok 118 - UT-073 deriveSteps：当前步推断落在最高 done 之后的第一个 tracked
+  ---
+  duration_ms: 1.764292
+  type: 'test'
+  ...
+# Subtest: UT-074 deriveSteps：untracked 排除出当前步推断
+ok 119 - UT-074 deriveSteps：untracked 排除出当前步推断
+  ---
+  duration_ms: 1.179792
+  type: 'test'
+  ...
+# Subtest: UT-075 deriveSteps：map label 覆盖 + 空结构 → []
+ok 120 - UT-075 deriveSteps：map label 覆盖 + 空结构 → []
+  ---
+  duration_ms: 1.230709
+  type: 'test'
+  ...
+# Subtest: UT-076 buildPhases 状态矩阵：done / missing / current / pending
+ok 121 - UT-076 buildPhases 状态矩阵：done / missing / current / pending
+  ---
+  duration_ms: 4.062292
+  type: 'test'
+  ...
+# Subtest: UT-077 buildPhases missing 态：活跃段有缺失产物 → ⚠ 产物缺失
+ok 122 - UT-077 buildPhases missing 态：活跃段有缺失产物 → ⚠ 产物缺失
+  ---
+  duration_ms: 1.556709
+  type: 'test'
+  ...
+# Subtest: UT-078 buildPhases note 规则：PRD 待确认 / 确认后修订 / 最近活动 / commit
+ok 123 - UT-078 buildPhases note 规则：PRD 待确认 / 确认后修订 / 最近活动 / commit
+  ---
+  duration_ms: 8.860417
+  type: 'test'
+  ...
+# Subtest: UT-079 buildPhases：非当前段照常锚点判定，● 推断只在当前段
+ok 124 - UT-079 buildPhases：非当前段照常锚点判定，● 推断只在当前段
+  ---
+  duration_ms: 1.453708
+  type: 'test'
+  ...
+# Subtest: UT-080 buildPhases：分级缩放进 artifacts + 完成任务收尾段 done
+ok 125 - UT-080 buildPhases：分级缩放进 artifacts + 完成任务收尾段 done
+  ---
+  duration_ms: 2.946292
+  type: 'test'
+  ...
+# Subtest: UT-080 lifecycleKind 锚点：事件命中/anchor 过滤/未命中
+ok 126 - UT-080 lifecycleKind 锚点：事件命中/anchor 过滤/未命中
+  ---
+  duration_ms: 0.16475
+  type: 'test'
+  ...
+# Subtest: UT-081 时间线渲染 human-gate / dispatch / consult（顶层字段 hoist）
+ok 127 - UT-081 时间线渲染 human-gate / dispatch / consult（顶层字段 hoist）
+  ---
+  duration_ms: 0.207709
+  type: 'test'
+  ...
+# Subtest: UT-082 evidence 数组 = OR 语义：任一子证据命中即 done
+ok 128 - UT-082 evidence 数组 = OR 语义：任一子证据命中即 done
+  ---
+  duration_ms: 4.142167
+  type: 'test'
+  ...
+# Subtest: UT-083 toStatus 收窄 + 内置 3.5 挂 archive 事件
+ok 129 - UT-083 toStatus 收窄 + 内置 3.5 挂 archive 事件
+  ---
+  duration_ms: 0.101542
+  type: 'test'
+  ...
+# Subtest: UT-084 模板 ≡ 内置（剥 _comment 后 deep-equal）——补上 spec 声称却缺失的守卫
+ok 130 - UT-084 模板 ≡ 内置（剥 _comment 后 deep-equal）——补上 spec 声称却缺失的守卫
+  ---
+  duration_ms: 0.6005
+  type: 'test'
+  ...
+# Subtest: UT-085 evidence-stale 抑制：completed 归档冻结态不再要求重跑门禁
+ok 131 - UT-085 evidence-stale 抑制：completed 归档冻结态不再要求重跑门禁
+  ---
+  duration_ms: 0.091583
+  type: 'test'
+  ...
+# Subtest: UT-086 gateId 锚点：精确匹配 + latest-wins + gateStatus 过滤
+ok 132 - UT-086 gateId 锚点：精确匹配 + latest-wins + gateStatus 过滤
+  ---
+  duration_ms: 1.104333
+  type: 'test'
+  ...
+# Subtest: UT-087 jsonlRealEntries 探针：种子不算 / 真实条目算 / 缺文件不算
+ok 133 - UT-087 jsonlRealEntries 探针：种子不算 / 真实条目算 / 缺文件不算
+  ---
+  duration_ms: 1.358666
+  type: 'test'
+  ...
+# Subtest: UT-088 1.5 点亮：readiness 事件 → done；无事件 → pending（不再「？」）
+ok 134 - UT-088 1.5 点亮：readiness 事件 → done；无事件 → pending（不再「？」）
+  ---
+  duration_ms: 1.207458
+  type: 'test'
+  ...
+# Subtest: UT-089 map 行改锚端到端：1.2 research / 2.1a OR-skipped / 1.3 种子退回
+ok 135 - UT-089 map 行改锚端到端：1.2 research / 2.1a OR-skipped / 1.3 种子退回
+  ---
+  duration_ms: 1.675792
+  type: 'test'
+  ...
+# Subtest: UT-090 deriveSteps 输出字段集冻结：{id,label,state,optional,reason}
+ok 136 - UT-090 deriveSteps 输出字段集冻结：{id,label,state,optional,reason}
+  ---
+  duration_ms: 1.176334
+  type: 'test'
+  ...
+# Subtest: UT-001 坏行容忍
+ok 137 - UT-001 坏行容忍
+  ---
+  duration_ms: 0.693041
+  type: 'test'
+  ...
+# Subtest: UT-002 字段规范化
+ok 138 - UT-002 字段规范化
+  ---
+  duration_ms: 0.13575
+  type: 'test'
+  ...
+# Subtest: UT-003 汇总计数
+ok 139 - UT-003 汇总计数
+  ---
+  duration_ms: 0.150208
+  type: 'test'
+  ...
+# Subtest: UT-004 尾部截取新到旧
+ok 140 - UT-004 尾部截取新到旧
+  ---
+  duration_ms: 0.126291
+  type: 'test'
+  ...
+# Subtest: UT-005 正常读取 rollbacks
+ok 141 - UT-005 正常读取 rollbacks
+  ---
+  duration_ms: 0.420375
+  type: 'test'
+  ...
+# Subtest: UT-006 无 rollbacks 字段返回 null
+ok 142 - UT-006 无 rollbacks 字段返回 null
+  ---
+  duration_ms: 0.053375
+  type: 'test'
+  ...
+# Subtest: UT-030 prd_confirmed 三形态：true / ISO 时间戳 / 缺失
+ok 143 - UT-030 prd_confirmed 三形态：true / ISO 时间戳 / 缺失
+  ---
+  duration_ms: 0.125667
+  type: 'test'
+  ...
+# Subtest: UT-007 四计数（数组与数字两种形态）
+ok 144 - UT-007 四计数（数组与数字两种形态）
+  ---
+  duration_ms: 0.181583
+  type: 'test'
+  ...
+# Subtest: UT-008 缺文件 → null
+ok 145 - UT-008 缺文件 → null
+  ---
+  duration_ms: 0.273333
+  type: 'test'
+  ...
+# Subtest: UT-027 canonical resolved_failures 字段（协议 schema）
+ok 146 - UT-027 canonical resolved_failures 字段（协议 schema）
+  ---
+  duration_ms: 0.339166
+  type: 'test'
+  ...
+# Subtest: globMatches：** 跨目录、* 不跨
+ok 147 - globMatches：** 跨目录、* 不跨
+  ---
+  duration_ms: 0.234917
+  type: 'test'
+  ...
+# Subtest: UT-014+UT-015 whenGrade 与 whenPaths 路由
+ok 148 - UT-014+UT-015 whenGrade 与 whenPaths 路由
+  ---
+  duration_ms: 0.271333
+  type: 'test'
+  ...
+# Subtest: UT-016 gates.json 缺失推导最小集：evidence-plan 命令均为 required
+ok 149 - UT-016 gates.json 缺失推导最小集：evidence-plan 命令均为 required
+  ---
+  duration_ms: 0.141417
+  type: 'test'
+  ...
+# Subtest: UT-046 推导节点友好 label：已知 id 中文、未知 id 原样保留
+ok 150 - UT-046 推导节点友好 label：已知 id 中文、未知 id 原样保留
+  ---
+  duration_ms: 0.083542
+  type: 'test'
+  ...
+# Subtest: UT-041 evidence-plan 命令在所有分级均为 required
+ok 151 - UT-041 evidence-plan 命令在所有分级均为 required
+  ---
+  duration_ms: 0.225125
+  type: 'test'
+  ...
+# Subtest: UT-017 gate-command 状态映射
+ok 152 - UT-017 gate-command 状态映射
+  ---
+  duration_ms: 0.19025
+  type: 'test'
+  ...
+# Subtest: UT-018 review/external verdict 映射
+ok 153 - UT-018 review/external verdict 映射
+  ---
+  duration_ms: 0.229583
+  type: 'test'
+  ...
+# Subtest: UT-028 verdict 协议枚举大小写与 not_applicable
+ok 154 - UT-028 verdict 协议枚举大小写与 not_applicable
+  ---
+  duration_ms: 0.166167
+  type: 'test'
+  ...
+# Subtest: UT-076 协议规范形状：顶层 verdict（无 data）必须被消费——APPROVED 不得落 fail
+ok 155 - UT-076 协议规范形状：顶层 verdict（无 data）必须被消费——APPROVED 不得落 fail
+  ---
+  duration_ms: 0.08875
+  type: 'test'
+  ...
+# Subtest: UT-077 data 覆盖顶层 hoist（更specific 的 data 胜出）
+ok 156 - UT-077 data 覆盖顶层 hoist（更specific 的 data 胜出）
+  ---
+  duration_ms: 0.0755
+  type: 'test'
+  ...
+# Subtest: UT-029 活动流合并三类事件（gate/lifecycle/产物落盘）新→旧
+ok 157 - UT-029 活动流合并三类事件（gate/lifecycle/产物落盘）新→旧
+  ---
+  duration_ms: 0.145916
+  type: 'test'
+  ...
+# Subtest: UT-017 running 抑制 stalled，产出 info 级 agent-running 条目
+ok 158 - UT-017 running 抑制 stalled，产出 info 级 agent-running 条目
+  ---
+  duration_ms: 5.208458
+  type: 'test'
+  ...
+# Subtest: UT-018 idle 维持 stalled，无 agent-running 条目
+ok 159 - UT-018 idle 维持 stalled，无 agent-running 条目
+  ---
+  duration_ms: 2.927125
+  type: 'test'
+  ...
+# Subtest: UT-019 缺省（undefined=服务不可用）行为与改动前完全一致
+ok 160 - UT-019 缺省（undefined=服务不可用）行为与改动前完全一致
+  ---
+  duration_ms: 3.686834
+  type: 'test'
+  ...
+# Subtest: AW-UT-006 双角色严格交替 ≥ 2×dispatchLoopThreshold → 一条 rework-loop
+ok 161 - AW-UT-006 双角色严格交替 ≥ 2×dispatchLoopThreshold → 一条 rework-loop
+  ---
+  duration_ms: 0.410541
+  type: 'test'
+  ...
+# Subtest: AW-UT-007 默认噪声底线：3 轮健康往返（7 事件）不再告警
+ok 162 - AW-UT-007 默认噪声底线：3 轮健康往返（7 事件）不再告警
+  ---
+  duration_ms: 0.094833
+  type: 'test'
+  ...
+# Subtest: AW-UT-008 末尾同 role 连续 BLOCKED 3 条 → dispatch-blocked-run（title 含角色与次数）
+ok 163 - AW-UT-008 末尾同 role 连续 BLOCKED 3 条 → dispatch-blocked-run（title 含角色与次数）
+  ---
+  duration_ms: 0.394791
+  type: 'test'
+  ...
+# Subtest: AW-UT-009 无 dispatch（空数组与缺省参）→ 输出与不传时逐字节一致
+ok 164 - AW-UT-009 无 dispatch（空数组与缺省参）→ 输出与不传时逐字节一致
+  ---
+  duration_ms: 0.264833
+  type: 'test'
+  ...
+# Subtest: AW-UT-010 环被打断消失：尾部追加非交替角色后零条目；规则互不干扰
+ok 165 - AW-UT-010 环被打断消失：尾部追加非交替角色后零条目；规则互不干扰
+  ---
+  duration_ms: 0.094666
+  type: 'test'
+  ...
+# Subtest: AW-UT-011 dispatchLoopThreshold 显式设 3 → 7 事件（3 轮）恢复告警（旋钮可调）
+ok 166 - AW-UT-011 dispatchLoopThreshold 显式设 3 → 7 事件（3 轮）恢复告警（旋钮可调）
+  ---
+  duration_ms: 0.065334
+  type: 'test'
+  ...
+# Subtest: AW-UT-012 解耦：circuitBreakerThreshold=10 不再抬高打环门槛
+ok 167 - AW-UT-012 解耦：circuitBreakerThreshold=10 不再抬高打环门槛
+  ---
+  duration_ms: 0.054291
+  type: 'test'
+  ...
+# Subtest: AW-UT-013 解耦：Rule A 仍走 circuitBreakerThreshold，不受 dispatchLoopThreshold 影响
+ok 168 - AW-UT-013 解耦：Rule A 仍走 circuitBreakerThreshold，不受 dispatchLoopThreshold 影响
+  ---
+  duration_ms: 0.053709
+  type: 'test'
+  ...
+# Subtest: UT-101 parseAc 三态 + CRLF 行尾
+ok 169 - UT-101 parseAc 三态 + CRLF 行尾
+  ---
+  duration_ms: 0.953917
+  type: 'test'
+  ...
+# Subtest: UT-102 parseAc 围栏代码块内的 checkbox 不计入
+ok 170 - UT-102 parseAc 围栏代码块内的 checkbox 不计入
+  ---
+  duration_ms: 0.180625
+  type: 'test'
+  ...
+# Subtest: UT-103 extractGoal：\#\# Goal 段 ≤400；无 Goal 回退标题 ≤200；再回退首行
+ok 171 - UT-103 extractGoal：\#\# Goal 段 ≤400；无 Goal 回退标题 ≤200；再回退首行
+  ---
+  duration_ms: 0.251292
+  type: 'test'
+  ...
+# Subtest: UT-104 无 prd / 无 checkbox → 空值不抛
+ok 172 - UT-104 无 prd / 无 checkbox → 空值不抛
+  ---
+  duration_ms: 0.453084
+  type: 'test'
+  ...
+# Subtest: UT-105 readWorkspaceSessions：index 1200 + 最新 3 journal 各 1500 + 行数
+ok 173 - UT-105 readWorkspaceSessions：index 1200 + 最新 3 journal 各 1500 + 行数
+  ---
+  duration_ms: 7.974375
+  type: 'test'
+  ...
+# Subtest: UT-106 目录缺失 → null；空文件 → 空串 + 0 行
+ok 174 - UT-106 目录缺失 → null；空文件 → 空串 + 0 行
+  ---
+  duration_ms: 2.672417
+  type: 'test'
+  ...
+# Subtest: UT-107 开发者名 ../../etc → basename 净化后仍在 workspace/ 内
+ok 175 - UT-107 开发者名 ../../etc → basename 净化后仍在 workspace/ 内
+  ---
+  duration_ms: 2.591208
+  type: 'test'
+  ...
+# Subtest: UT-108 多指针指向同任务 → sessions 去重数组
+ok 176 - UT-108 多指针指向同任务 → sessions 去重数组
+  ---
+  duration_ms: 2.151709
+  type: 'test'
+  ...
+# Subtest: UT-109 stale 指针忽略；损坏 JSON 跳过且其余正常
+ok 177 - UT-109 stale 指针忽略；损坏 JSON 跳过且其余正常
+  ---
+  duration_ms: 4.470625
+  type: 'test'
+  ...
+# Subtest: UT-109b 会话目录缺失 → 空 Map 不抛
+ok 178 - UT-109b 会话目录缺失 → 空 Map 不抛
+  ---
+  duration_ms: 0.59275
+  type: 'test'
+  ...
+# Subtest: UT-201 legal write produces the canonical pointer shape and echoes the task id
+ok 179 - UT-201 legal write produces the canonical pointer shape and echoes the task id
+  ---
+  duration_ms: 7.967625
+  type: 'test'
+  ...
+# Subtest: UT-202 existing pointer unknown fields are preserved on rewrite
+ok 180 - UT-202 existing pointer unknown fields are preserved on rewrite
+  ---
+  duration_ms: 5.962167
+  type: 'test'
+  ...
+# Subtest: UT-203 corrupt pointer JSON is reset to the minimal legal shape without throwing
+ok 181 - UT-203 corrupt pointer JSON is reset to the minimal legal shape without throwing
+  ---
+  duration_ms: 5.330083
+  type: 'test'
+  ...
+# Subtest: UT-204 invalid args fail with TaskMutationError(400) and leave the pointer untouched
+ok 182 - UT-204 invalid args fail with TaskMutationError(400) and leave the pointer untouched
+  ---
+  duration_ms: 4.380667
+  type: 'test'
+  ...
+# Subtest: UT-204b picker meta.id resolves to its directory name (two-channel id space)
+ok 183 - UT-204b picker meta.id resolves to its directory name (two-channel id space)
+  ---
+  duration_ms: 4.294083
+  type: 'test'
+  ...
+# Subtest: UT-207 after the write the current-task resolution chain picks the new task
+ok 184 - UT-207 after the write the current-task resolution chain picks the new task
+  ---
+  duration_ms: 6.742958
+  type: 'test'
+  ...
+# Subtest: UT-208 writing session A's pointer leaves session B's pointer byte-identical
+ok 185 - UT-208 writing session A's pointer leaves session B's pointer byte-identical
+  ---
+  duration_ms: 3.364916
+  type: 'test'
+  ...
+# Subtest: UT-209 write is tmp+rename (source contract) and failure leaves no tmp residue
+ok 186 - UT-209 write is tmp+rename (source contract) and failure leaves no tmp residue
+  ---
+  duration_ms: 3.011458
+  type: 'test'
+  ...
+# Subtest: UT-001 fs/observed hitting the three interest dirs records path/rel/at/sessionId
+ok 187 - UT-001 fs/observed hitting the three interest dirs records path/rel/at/sessionId
+  ---
+  duration_ms: 0.853792
+  type: 'test'
+  ...
+# Subtest: UT-002 non-interest paths are not recorded
+ok 188 - UT-002 non-interest paths are not recorded
+  ---
+  duration_ms: 0.336
+  type: 'test'
+  ...
+# Subtest: UT-003 buffer over 40 drops the oldest (unshift + truncate)
+ok 189 - UT-003 buffer over 40 drops the oldest (unshift + truncate)
+  ---
+  duration_ms: 0.289417
+  type: 'test'
+  ...
+# Subtest: UT-004 tools/result records only name==="skill" with arguments.name
+ok 190 - UT-004 tools/result records only name==="skill" with arguments.name
+  ---
+  duration_ms: 0.0665
+  type: 'test'
+  ...
+# Subtest: UT-005 missing/malformed actor+exec fields: no crash, no record
+ok 191 - UT-005 missing/malformed actor+exec fields: no crash, no record
+  ---
+  duration_ms: 0.1975
+  type: 'test'
+  ...
+# Subtest: UT-006 sibling workspace with extended name (ws vs ws-2) never matches
+ok 192 - UT-006 sibling workspace with extended name (ws vs ws-2) never matches
+  ---
+  duration_ms: 0.0685
+  type: 'test'
+  ...
+# Subtest: UT-007 empty buffer yields an explicit empty usage section, fields present
+ok 193 - UT-007 empty buffer yields an explicit empty usage section, fields present
+  ---
+  duration_ms: 0.147417
+  type: 'test'
+  ...
+# Subtest: UT-008 usageTelemetry=false: no fs/observed or tools/result subscription at apply
+ok 194 - UT-008 usageTelemetry=false: no fs/observed or tools/result subscription at apply
+  ---
+  duration_ms: 0.470417
+  type: 'test'
+  ...
+# Subtest: UT-009 dsh-runtime-pitfalls.md §1 carries a parseable verification-status marker
+ok 195 - UT-009 dsh-runtime-pitfalls.md §1 carries a parseable verification-status marker
+  ---
+  duration_ms: 0.467792
+  type: 'test'
+  ...
+1..195
+# tests 195
+# suites 0
+# pass 195
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 200.905583

@@ -1,0 +1,5 @@
+{"file": ".trellis/tasks/08-28-metrics-provenance/prd.md", "reason": "验收清单——逐条核对 US-001/US-002 的 EARS AC 与 §4 禁止项（插件域零改动、不 bump schema、addedCases 形状不变）"}
+{"file": ".trellis/tasks/08-28-metrics-provenance/test-plan-unit.md", "reason": "单元验证基线——UT-001~008 是 check 阶段判定实现正确性的最低集合，实现者不得删改用例意图"}
+{"file": ".trellis/tasks/08-28-metrics-provenance/test-plan-integration.md", "reason": "集成验证基线——IT-001 端到端链路、IT-002 双仓同构、IT-003 对账无新增 drift、IT-004 损坏输入降级"}
+{"file": ".trellis/spec/guides/baseline-and-gate-result-protocol.md", "reason": "schema 兼容判定依据——核对新增键均为可选、旧事件/旧快照读路径不报错、文档 metrics 段已同步"}
+{"file": ".trellis/spec/guides/marketplace-sync-guide.md", "reason": "交付验收清单（§8）——对账只剩合法残留+本次触及文件一致、pyunit 同构、无 IDE 配置污染、单语义单元提交"}

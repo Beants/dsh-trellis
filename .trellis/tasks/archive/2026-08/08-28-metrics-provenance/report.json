@@ -1,0 +1,30 @@
+{
+  "lifecycle": {
+    "humanGates": {
+      "total": 1,
+      "byAnchor": {
+        "activation-approval": 1
+      }
+    },
+    "dispatches": {
+      "total": 1,
+      "byRole": {
+        "implement": 1
+      },
+      "blocked": 0
+    },
+    "reviewVerdicts": [
+      {
+        "verdict": "APPROVED",
+        "ts": "2026-08-28T07:19:31Z",
+        "mode": "inline"
+      }
+    ],
+    "phases": [
+      {
+        "status": "in_progress",
+        "enteredAt": "2026-08-28T07:19:38Z"
+      }
+    ]
+  }
+}

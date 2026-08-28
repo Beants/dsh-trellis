@@ -1,0 +1,8 @@
+{"file": ".trellis/tasks/08-28-metrics-provenance/prd.md", "reason": "六段需求与 US-001/US-002 验收标准——metrics_source 两路径赋值、caseTotals 兄弟键形状、模板域 marketplace-first 约束的唯一依据"}
+{"file": ".trellis/spec/guides/marketplace-sync-guide.md", "reason": "§0 一句话规则与 §3 七步流程决定实现位置（marketplace 仓先改）与验收（对账/同构/提交卫生）；本任务不许直接改本地 .trellis 模板域"}
+{"file": ".trellis/spec/guides/baseline-and-gate-result-protocol.md", "reason": "gate 事件 schema 契约——metrics 字段表与「前向兼容：consumer 容忍未知字段」决定 metrics_source 必须是可选键且不 bump schema；交付时同步更新该文档 marketplace 版"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/gate_result.py", "reason": "改动主文件一——_resolve_metrics（:221-241）的 --metrics/--parse-output 分支决定 metrics_source 取值，build_event（:136-191）负责落键"}
+{"file": ".trellis/workflows/ai-native-harness-dev/scripts/report_store.py", "reason": "改动主文件二——_run_entry_from_event（:278-297）透传来源、_compute_added_cases（:308-345）同循环扩展 caseTotals，addedCases 现有形状不许动"}
+{"file": ".trellis/workflows/ai-native-harness-dev/tests/test_evidence_runtime.py", "reason": "gate_result 测试落位——既有 test_gate_event_carries_inline_metrics / test_gate_append_with_parse_output_attaches_counts 是 UT-001~004 的同型扩展点，沿用 EvidenceRuntimeTest 惯例"}
+{"file": ".trellis/workflows/ai-native-harness-dev/tests/test_report_store.py", "reason": "report_store 测试落位——make_project helper 与 ReportStoreTest 结构是 UT-005~008 的骨架；断言走 read_report 而非裸 open"}
+{"file": "/Users/xu/Documents/Projects/ai-native-trellis/marketplace/workflows/ai-native-harness-dev/workflow.md", "reason": "数据链路句（record-check 投影描述，本地 .trellis/workflow.md:953 同源句）——caseTotals 上线后需在 marketplace 侧版本补一笔；本地 workflow.md 落后属既有 drift，本任务不改本地侧"}
