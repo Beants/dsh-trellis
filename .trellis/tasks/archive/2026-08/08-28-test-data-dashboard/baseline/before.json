@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "task": "08-28-test-data-dashboard",
+  "ts": "2026-08-28T12:11:18Z",
+  "commands": {
+    "unit": {
+      "command": "node --test test/unit/*.test.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 243,
+      "metrics": {
+        "total": 195,
+        "passed": 195,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "api": {
+      "command": "node --test test/api/*.test.mjs",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 512,
+      "metrics": {
+        "total": 89,
+        "passed": 89,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "pyunit": {
+      "command": "python3 -m unittest discover -s .trellis/workflows/ai-native-harness-dev/tests",
+      "exit_code": 0,
+      "failures": [],
+      "duration_ms": 5053,
+      "metrics": {
+        "total": 225,
+        "passed": 225,
+        "failed": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "captured_task_status": "planning",
+  "workspace_sha256": "12b4078872a841b87448d02a765a63f439055109961122910f2e1f90543fc0eb",
+  "workspace_sha256_note": "SHA-256 over HEAD + tracked diff + untracked contents (excluding this task's baseline/ and gate-result.jsonl); stamped by evidence_activate at activation, superseding the snapshot-time provenance fingerprint",
+  "evidence_plan": {
+    "sha256": "a137bb50fc13750f08bb80a462f68428060c408735596cbe3fe4b703af670901"
+  },
+  "plan_sha256": "a137bb50fc13750f08bb80a462f68428060c408735596cbe3fe4b703af670901"
+}

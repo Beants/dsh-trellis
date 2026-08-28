@@ -1,0 +1,10 @@
+{"file": ".trellis/tasks/08-28-test-data-dashboard/prd.md", "reason": "六展示面 AC 与 §4 禁止项（纯插件域、只读投影、不做批量读/e2e）的唯一依据"}
+{"file": ".trellis/tasks/08-28-test-data-dashboard/design.md", "reason": "D1-D6 关键决策（payload 扩段、结构化 counts/provenance、探针 JS 派生、词表内联+钉住）——实现不得偏离"}
+{"file": ".trellis/tasks/08-28-test-data-dashboard/implement.md", "reason": "有序 checklist（lib→路由→面板→bundle→测试收口）与验证命令"}
+{"file": ".trellis/tasks/08-28-test-data-dashboard/test-plan-unit.md", "reason": "UT-001~012 验证基线"}
+{"file": ".trellis/tasks/08-28-test-data-dashboard/test-plan-integration.md", "reason": "IT-001/002 基线（真实存量任务数据 + bundle 标记 + 回归）"}
+{"file": "lib/status-source.js", "reason": "改动主文件一——evaluateChain(:1597-1609)/buildActivity(:1947-)/synthesizeAttention(:1664-) 三处扩展；既有断言与结构不动"}
+{"file": "lib/status-route.js", "reason": "改动主文件二——status payload 增 testData 段（:224-255 任务文件读取区同型，容错读取）"}
+{"file": "src-client/panel.jsx", "reason": "改动主文件三——chip 徽标/统计卡/任务卡摘要行渲染；:2468 行既有结构内做增量"}
+{"file": "src-client/detail-rail.jsx", "reason": "attribution 小表候选落点（与 panel.jsx 二选一，design D6 授权实现时按结构定）"}
+{"file": "test/api/usage-telemetry.test.mjs", "reason": "IT-002 bundle 标记断言的既有先例（IT-003 模式）与 .trellis/ 卫生测试——新增文件勿触发它"}

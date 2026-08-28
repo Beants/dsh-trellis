@@ -1,0 +1,29 @@
+{
+  "id": "test-data-dashboard",
+  "name": "test-data-dashboard",
+  "title": "测试数据上板：验证链计数徽标 + testStats 卡 + 探针/归因/活动流/任务卡六面展示",
+  "description": "npm 插件域：验证链 chip 计数与 provenance 徽标、活动流计数行、testStats 卡（bySuite/totalCases/addedCases/caseTotals）、任务卡摘要行、探针 WARN 上 attention、attribution posterior 小表",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "Xu",
+  "assignee": "Xu",
+  "createdAt": "2026-08-28",
+  "completedAt": "2026-08-28",
+  "branch": null,
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": "e087f570218aa577190a1a10bf9c4e36ce0c458e",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "prd_confirmed": "2026-08-28T12:11:12+00:00",
+    "ac_checked_at": "2026-08-28T12:28:33+00:00"
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "task": "08-28-test-data-dashboard",
+  "generatedAt": "2026-08-28T12:29:00Z",
+  "eventCount": 5,
+  "skippedLines": 0,
+  "byGate": {
+    "readiness": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    },
+    "baseline": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    },
+    "unit": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    },
+    "api": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    },
+    "pyunit": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    }
+  },
+  "byEvidence": {
+    "prd.md": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    },
+    "task.json": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    },
+    "evidence-plan.json": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    },
+    "baseline/diff.json": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    },
+    "evidence/unit.out": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    },
+    "evidence/api.out": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    },
+    "evidence/pyunit.out": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "warn": 0,
+      "skipped": 0,
+      "posteriorMean": 0.6666666666666666,
+      "posteriorSd": 0.23570226039551584,
+      "ess": 3,
+      "conservativeScore": 0.4309644062711508
+    }
+  }
+}

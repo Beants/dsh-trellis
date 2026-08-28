@@ -1,0 +1,5 @@
+{"file": ".trellis/tasks/08-28-test-data-dashboard/prd.md", "reason": "AC 清单与 §4 禁止项（模板域/Python 零改动、只读投影、无批量读）"}
+{"file": ".trellis/tasks/08-28-test-data-dashboard/test-plan-unit.md", "reason": "UT-001~012 基线"}
+{"file": ".trellis/tasks/08-28-test-data-dashboard/test-plan-integration.md", "reason": "IT-001/002 基线（真实数据路由 + bundle 标记 + 全量回归）"}
+{"file": ".trellis/tasks/08-28-test-data-dashboard/design.md", "reason": "决策 D1-D6 与回滚形态（单 commit revert + build:client）核对"}
+{"file": "test/unit/spec-consistency.test.mjs", "reason": "UT-404b spec 双向引用检查——src-client/lib 改动不触它，但新增文件须防误触发"}
