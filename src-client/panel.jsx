@@ -1328,7 +1328,15 @@ function PhaseCards({ phases, cwd, taskDir, taskId, workspaces, onPreviewArtifac
  * never stretch the page or move scroll positions). Not-required nodes
  * render muted (dashed hairline) and carry their explanation in the title
  * tooltip instead of inline text.
+ *
+ * 08-28-test-data-dashboard US-001: when the node output carries structured
+ * `counts` the chip appends `passed/total passed` text plus a provenance
+ * badge — parsed (green tone) = parsed from a report artifact, inline
+ * (yellow tone) = runner self-reported. No metrics → no count text and no
+ * badge (never a placeholder 0); legacy tasks render exactly as before.
  */
+const PROVENANCE_TINT = { parsed: "ok", inline: "warn" };
+
 function ChainChip({ node, onOpen }) {
   const notRequired = !node.required;
   const tint = statusTint(CHAIN_TINT[node.status] ?? "neutral");
@@ -1378,6 +1386,49 @@ function ChainChip({ node, onOpen }) {
         },
       }),
       node.label,
+      // US-001 count text: `195/195 passed` (tabular so columns of chips
+      // align); hidden entirely without counts.
+      node.output?.counts
+        ? React.createElement(
+            "span",
+            {
+              style: {
+                fontSize: FONT.micro,
+                color: tc.text2,
+                fontVariantNumeric: "tabular-nums",
+                whiteSpace: "nowrap",
+              },
+            },
+            `${node.output.counts.passed}/${node.output.counts.total} passed`,
+          )
+        : null,
+      // US-001 provenance badge: parsed=green tone, inline=yellow tone;
+      // unknown/absent provenance → nothing (AC-3).
+      node.output?.provenance
+        ? React.createElement(
+            "span",
+            {
+              title:
+                node.output.provenance === "parsed"
+                  ? "计数解析自 report 产物（可信）"
+                  : "计数为 runner 自报（未经产物解析验真）",
+              style: {
+                fontSize: FONT.micro,
+                borderRadius: RADIUS.pill,
+                padding: "0 6px",
+                lineHeight: "16px",
+                color: statusTint(PROVENANCE_TINT[node.output.provenance] ?? "neutral").fg,
+                background: statusTint(PROVENANCE_TINT[node.output.provenance] ?? "neutral").bg,
+                border: `1px solid ${
+                  statusTint(PROVENANCE_TINT[node.output.provenance] ?? "neutral").border
+                }`,
+                whiteSpace: "nowrap",
+                flex: "none",
+              },
+            },
+            node.output.provenance,
+          )
+        : null,
     ),
     node.trigger
       ? React.createElement(
@@ -1390,14 +1441,220 @@ function ChainChip({ node, onOpen }) {
 }
 
 // ---------------------------------------------------------------------------
+// 测试统计卡 (08-28-test-data-dashboard US-003/006): report.json testStats +
+// attribution.json posterior, from the route payload's testData section.
+// Hidden ENTIRELY when testStats is absent/empty — no empty shells (AC-2).
+// ---------------------------------------------------------------------------
+
+/** Sum of addedCases values (US-004 净增汇总); null when the map is absent. */
+function addedCasesTotal(addedCases) {
+  if (!addedCases || typeof addedCases !== "object") return null;
+  let sum = 0;
+  let seen = false;
+  for (const v of Object.values(addedCases)) {
+    const n = Number(v);
+    if (Number.isFinite(n)) {
+      sum += n;
+      seen = true;
+    }
+  }
+  return seen ? sum : null;
+}
+
+/** US-004 summary line `🧪 N cases（净增 X）` for the current-task card. */
+function TestSummaryLine({ testStats }) {
+  const total = testStats?.totalCases;
+  if (total == null) return null;
+  const added = addedCasesTotal(testStats?.addedCases);
+  return React.createElement(
+    "div",
+    {
+      style: {
+        fontSize: FONT.body,
+        color: tc.text2,
+        marginBottom: SPACE.md,
+        fontVariantNumeric: "tabular-nums",
+      },
+    },
+    `🧪 ${total} cases`,
+    added != null ? `（净增 ${added}）` : "",
+  );
+}
+
+function TestStatsCard({ testData }) {
+  const testStats = testData?.testStats;
+  if (!testStats || typeof testStats !== "object") return null;
+  const bySuite = testStats.bySuite ?? {};
+  const addedCases = testStats.addedCases ?? null;
+  const caseTotals = testStats.caseTotals ?? {};
+  const byGate = testData?.attribution?.byGate ?? null;
+  const labelStyle = {
+    fontSize: FONT.body,
+    color: tc.text,
+    fontVariantNumeric: "tabular-nums",
+  };
+  const rowStyle = {
+    display: "flex",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: SPACE.sm,
+    fontSize: FONT.body,
+    color: tc.text2,
+    fontVariantNumeric: "tabular-nums",
+  };
+  return React.createElement(
+    Card,
+    { title: "测试统计", meta: `共 ${testStats.totalCases ?? "?"} cases` },
+    React.createElement(
+      "div",
+      { style: { display: "flex", flexDirection: "column", gap: SPACE.xs } },
+      testStats.totalCases != null
+        ? React.createElement(
+            "div",
+            labelStyle,
+            `totalCases：${testStats.totalCases}`,
+          )
+        : null,
+      Object.keys(bySuite).length > 0
+        ? React.createElement(
+            "div",
+            { style: { display: "flex", flexDirection: "column", gap: SPACE.xs } },
+            ...Object.entries(bySuite).map(([suite, n]) =>
+              React.createElement("div", { key: suite, style: rowStyle }, [
+                React.createElement("span", { key: "s" }, `${suite}`),
+                React.createElement("span", { key: "n" }, `${n}`),
+              ]),
+            ),
+          )
+        : null,
+      addedCases
+        ? React.createElement(
+            "div",
+            { style: { display: "flex", flexDirection: "column", gap: SPACE.xs } },
+            ...Object.entries(addedCases).map(([suite, n]) =>
+              React.createElement("div", { key: suite, style: rowStyle }, [
+                React.createElement("span", { key: "s" }, `净增 ${suite}`),
+                React.createElement("span", { key: "n" }, `${n}`),
+              ]),
+            ),
+            React.createElement(
+              "div",
+              { style: { fontSize: FONT.micro, color: tc.text3 } },
+              "净差语义：addedCases = caseTotals after − before（负数/0 表示净删或未增，见下方 before/after 对照）",
+            ),
+          )
+        : null,
+      Object.keys(caseTotals).length > 0
+        ? React.createElement(
+            "div",
+            { style: { display: "flex", flexDirection: "column", gap: SPACE.xs } },
+            ...Object.entries(caseTotals).map(([suite, t]) =>
+              React.createElement(
+                "div",
+                { key: suite, style: rowStyle },
+                React.createElement("span", null, `${suite}`),
+                React.createElement(
+                  "span",
+                  null,
+                  `${t?.before ?? "?"} → ${t?.after ?? "?"}`,
+                ),
+              ),
+            ),
+          )
+        : null,
+    ),
+    // US-006 (D6 → panel): attribution posterior per-gate mini table —
+    // n/pass/fail/mean/conservative. Hidden when attribution.json absent
+    // (most legacy tasks), same tolerance as the stats above.
+    byGate
+      ? React.createElement(
+          "div",
+          {
+            style: {
+              marginTop: SPACE.md,
+              borderTop: `1px solid ${tc.hairline}`,
+              paddingTop: SPACE.md,
+            },
+          },
+          React.createElement(
+            "div",
+            {
+              style: {
+                fontSize: FONT.body,
+                fontWeight: 600,
+                color: tc.text2,
+                marginBottom: SPACE.xs,
+              },
+            },
+            "归因后验（证据强度）",
+          ),
+          React.createElement(
+            "div",
+            {
+              style: {
+                display: "grid",
+                gridTemplateColumns: "minmax(64px, 1fr) repeat(5, minmax(44px, auto))",
+                gap: `0 ${SPACE.sm}`,
+                fontSize: FONT.micro,
+                color: tc.text3,
+                fontVariantNumeric: "tabular-nums",
+              },
+            },
+            ...["gate", "n", "pass", "fail", "mean", "conservative"].flatMap((h) =>
+              React.createElement("span", { key: h, style: { whiteSpace: "nowrap" } }, h),
+            ),
+            ...Object.entries(byGate).flatMap(([gate, g]) => {
+              const fmt = (v) =>
+                v == null
+                  ? "—"
+                  : typeof v === "number"
+                    ? String(Math.round(v * 100) / 100)
+                    : String(v);
+              return [
+                React.createElement(
+                  "span",
+                  { key: `${gate}-id`, style: { color: tc.text2, whiteSpace: "nowrap" } },
+                  gate,
+                ),
+                React.createElement("span", { key: `${gate}-n` }, fmt(g?.n)),
+                React.createElement("span", { key: `${gate}-pass` }, fmt(g?.pass)),
+                React.createElement("span", { key: `${gate}-fail` }, fmt(g?.fail)),
+                React.createElement("span", { key: `${gate}-mean` }, fmt(g?.posteriorMean)),
+                React.createElement(
+                  "span",
+                  { key: `${gate}-cons` },
+                  fmt(g?.conservativeScore),
+                ),
+              ];
+            }),
+          ),
+        )
+      : null,
+  );
+}
+
+// ---------------------------------------------------------------------------
 // 需要你介入 — attention inbox
 // ---------------------------------------------------------------------------
 
 const SEV_MARK = { critical: "⚠", warning: "⚠", info: "ℹ" };
 
+// Attention kind tags (08-28-test-data-dashboard): short labels for the
+// machine kinds the panel recognizes — the tag makes the rule that produced
+// an item visible (e.g. the test-count provenance probe's WARN), instead of
+// only prose. Unknown kinds render no tag.
+const ATTENTION_KIND_LABELS = {
+  "test-count-provenance": "测试计数来源",
+  "baseline-regression": "基线回归",
+  "evidence-stale": "证据滞后",
+  "rework-loop": "派发打环",
+  "dispatch-blocked-run": "子代理卡点",
+};
+
 function AttentionItem({ item }) {
   const tint = statusTint(item.severity === "warning" ? "warn" : item.severity);
   const mark = SEV_MARK[item.severity] ?? "ℹ";
+  const kindLabel = ATTENTION_KIND_LABELS[item.kind] ?? null;
   return React.createElement(
     "div",
     {
@@ -1433,6 +1690,24 @@ function AttentionItem({ item }) {
     React.createElement(
       "div",
       { style: { minWidth: 0 } },
+      kindLabel
+        ? React.createElement(
+            "span",
+            {
+              style: {
+                display: "inline-block",
+                fontSize: FONT.micro,
+                color: tc.text3,
+                border: `1px solid ${tc.hairline}`,
+                borderRadius: RADIUS.pill,
+                padding: "0 6px",
+                lineHeight: "16px",
+                marginBottom: SPACE.xs,
+              },
+            },
+            kindLabel,
+          )
+        : null,
       React.createElement(
         "div",
         { style: { fontSize: FONT.body, fontWeight: 500, color: tc.text } },
@@ -2357,6 +2632,10 @@ export function WorkflowPanel(props) {
             )
           : null,
       },
+      // US-004 current-task summary line: `🧪 N cases（净增 X）` — only when
+      // the current task's report.json testStats is present; X omitted when
+      // addedCases is absent. Never a batch read (D4: current task only).
+      React.createElement(TestSummaryLine, { testStats: data.testData?.testStats }),
       // 段位卡片形态：stepper 列位与下方卡片一一对齐 + 每段一张卡（全段
       // 进度常显）；旧 payload（无 phases）退回 phase 驱动的 stepper。
       // phases:[]（no-task 边界）走新分支但不渲染空 stepper/cards。
@@ -2437,6 +2716,9 @@ export function WorkflowPanel(props) {
       { title: "最近动态" },
       React.createElement(Timeline, { rows: data.activity ?? [] }),
     ),
+    // 测试统计 + 归因后验 (08-28-test-data-dashboard US-003/006): rendered
+    // only when the route sent a testData section; absent → no card at all.
+    React.createElement(TestStatsCard, { testData: data.testData ?? null }),
     // spec / skill 使用 (08-27-usage-telemetry US-003): in-memory per-session
     // usage section; renders only when the host sent one (trellis payloads),
     // with explicit empty states inside.
