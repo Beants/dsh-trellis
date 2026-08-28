@@ -203,7 +203,7 @@ test("UT-046 推导节点友好 label：已知 id 中文、未知 id 原样保�
   const nodes = loadGatesNodes(
     "/nonexistent",
     "light",
-    ["unit", "api", "e2e", "lint", "typecheck", "mystery-gate"],
+    ["unit", "api", "e2e", "lint", "typecheck", "integration", "readiness", "mystery-gate"],
   );
   const labelOf = (id) => nodes.find((n) => n.id === id).label;
   assert.equal(labelOf("unit"), "单元测试");
@@ -211,6 +211,10 @@ test("UT-046 推导节点友好 label：已知 id 中文、未知 id 原样保�
   assert.equal(labelOf("e2e"), "E2E 测试");
   assert.equal(labelOf("lint"), "Lint");
   assert.equal(labelOf("typecheck"), "类型检查");
+  // 08-27: integration 是 VALID_GATES 成员，本任务 evidence-plan 即用它作
+  // 命令 id——面板 chip 不该露英文裸 id；readiness 同理（现在是合法 gate）。
+  assert.equal(labelOf("integration"), "集成测试");
+  assert.equal(labelOf("readiness"), "就绪检查");
   assert.equal(labelOf("mystery-gate"), "mystery-gate"); // unknown → keep id
   assert.equal(nodes[0].label, "代码评审"); // review anchor unchanged
 });
