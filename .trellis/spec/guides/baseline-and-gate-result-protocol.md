@@ -115,6 +115,7 @@ dashboard 等通用 consumer 读取旧任务时，缺失文件仍显示为 `unkn
 | `evidence` | string[] | yes | 相对路径或 source ID。允许空数组。 |
 | `new_failures` | int | yes | 来自 baseline diff 的计数。非 baseline gate 为 `0`。 |
 | `metrics` | object | no | 结构化测试指标 `{total, passed, failed, skipped, coverage?}`。test 类 gate 由 baseline snapshot 自动解析，或 `append --parse-output` / `--metrics` 提供；缺失 = unknown，绝不伪造 0。详见下方 metrics 对象。 |
+| `metrics_source` | enum | no | `parsed\|inline`，仅当 `metrics` 存在时出现。`parsed` = `append --parse-output` 从已保存的真实 runner 输出解析；`inline` = `--metrics` 内联自报。缺失 = unknown。 |
 
 ### metrics 对象
 
@@ -127,6 +128,7 @@ dashboard 等通用 consumer 读取旧任务时，缺失文件仍显示为 `unkn
 - 允许部分存在（只有 counts 或只有 coverage）；识别不了的 runner 输出整个字段不出现。
 - 覆盖率读 evidence-plan 声明的标准产物文件（coverage-summary.json / lcov.info / coverage.xml），不解析 stdout——跨 runner 通用。
 - 每条携带 metrics 的 test 类 gate 事件即一条"测试运行记录"；`report_store.py record-check` 据此重建 report.json 的 `testStats.runs`。
+- 来源标注：`parsed` 由 `gate_result.py --parse-output` 经 `test_metrics.parse_counts` 从已保存的 runner 输出解析得出；`inline` 由 `--metrics` 内联 JSON 自报得出。事件无 `metrics` 时无 `metrics_source`；`report_store.py record-check` 将该键原样透传进 `testStats.runs[]`（旧事件无此键则 run 无此键，缺失 = unknown）。
 
 ### Gate Enum
 
@@ -194,7 +196,7 @@ dashboard 等通用 consumer 读取旧任务时，缺失文件仍显示为 `unkn
 
 `commands` 是以字符串为键的 map。旧 `--commands` 路径默认键为 `lint`、`typecheck`、`test`；`--plan` 路径使用 plan 中的稳定命令 ID。`failures` 是归一化失败签名的字符串数组。
 
-每条实际执行的命令条目还可携带可选 `metrics` 对象（形状同 gate 事件的 metrics）：snapshot 对每条命令的输出做 runner 无关的用例数解析（vitest/jest、pytest、unittest、playwright），plan 声明了 `coverage` 时合入覆盖率百分比。识别不了的输出没有 `metrics` 键（缺失 = unknown）；skipped 条目不产生 metrics。新增用例数由消费端按 `after.metrics.total − before.metrics.total` 计算。
+每条实际执行的命令条目还可携带可选 `metrics` 对象（形状同 gate 事件的 metrics）：snapshot 对每条命令的输出做 runner 无关的用例数解析（vitest/jest、pytest、unittest、playwright），plan 声明了 `coverage` 时合入覆盖率百分比。识别不了的输出没有 `metrics` 键（缺失 = unknown）；skipped 条目不产生 metrics。新增用例数由消费端按 `after.metrics.total − before.metrics.total` 计算；`report_store.py record-check` 另在 `testStats.caseTotals` 附上各 suite 的 before/after 原始 total 对照，防止净差被误读为"新增用例数"。
 
 skipped 条目语义：`skip_before=true` 的命令在 before 阶段不执行，以 `{"command": ..., "skipped": true, "exit_code": null, "failures": [], "duration_ms": 0}` 落盘；任一相位被 `skipped` 的命令不参与 diff 比较。命令超时（exit 124）时无论归一化结果如何，都会追加固定签名 `[timeout after <N>s]` 到 `failures`，保证 diff 能识别并阻断新出现的超时。
 
