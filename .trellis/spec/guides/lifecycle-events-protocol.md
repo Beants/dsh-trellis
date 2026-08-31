@@ -26,6 +26,7 @@ lifecycle-events.jsonl          append-only 事件日志；每个事件一行 JS
 | `ts` | string | yes | ISO 8601 UTC，由 helper 生成。 |
 | `task` | string | yes | task 目录名。 |
 | `kind` | enum | yes | 见下方 Kind 表。 |
+| `actor` | string | no | 谁执行了该事件（人名/agent 名）。归责链——"SE 为评审质量负责"的审计依据；所有 kind 通用，缺省视为 unknown。 |
 | `summary` | string | no | 单行备注。 |
 | `data` | object | no | 自由扩展字段（必须是 JSON object）。 |
 
@@ -72,6 +73,15 @@ lifecycle-events.jsonl          append-only 事件日志；每个事件一行 JS
 | `channel` | string | yes | 咨询通道（如 `teacher`）；缺省落 `unknown` |
 | `topic` | string | no | 咨询主题 |
 
+### `sql-review` — SQL 审核证据（08-31 质量指标）
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `mode` | enum | yes | `ai\|human`。gate_sql_review.py 在任务 diff 触碰 SQL 时要求两种 mode 各 ≥1（指标"SQL 审核覆盖率=100%，AI+人工"） |
+| `scope` | string | no | 审核范围（如 `2 files`） |
+
+AI 侧 = sql-engineer skill 审查（findings 按 P0/P1/P2 进 findings.jsonl 账本）；人工侧 = 评审人 sign-off（带 `actor`）。
+
 ## 指标口径（消费端按此计算）
 
 - **人工介入轮数** = `human-gate` 事件数；按 `anchor` 分布呈现。brainstorm 会话内的普通问答不记——只记决策级确认。
@@ -87,7 +97,8 @@ lifecycle-events.jsonl          append-only 事件日志；每个事件一行 JS
     "dispatches": {"total": 6, "byRole": {"implement": 2, "check": 3}, "blocked": 1},
     "reviewVerdicts": [{"verdict": "APPROVED", "mode": "agent", "ts": "..."}],
     "phases": [{"status": "in_progress", "enteredAt": "..."}],
-    "consults": {"byChannel": {"teacher": 2}}
+    "consults": {"byChannel": {"teacher": 2}},
+    "sqlReviews": {"total": 2, "byMode": {"ai": 1, "human": 1}}
   },
   "durationMs": 86400000
 }

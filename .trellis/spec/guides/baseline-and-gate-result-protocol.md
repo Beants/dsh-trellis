@@ -151,6 +151,8 @@ dashboard 等通用 consumer 读取旧任务时，缺失文件仍显示为 `unkn
 | `pyunit` | true | check |
 | `self-review` | true | plan |
 | `soft-gate` | false | any |
+| `readiness` | false | plan |
+| `sql-review` | true | check |
 
 > **命令型 gate 的链路匹配规则（2026-08-25 沉淀）**：dsh-trellis 状态卡片的验证链按
 > `e.gate === <evidence-plan command id>` 匹配 gate-command 节点
@@ -174,6 +176,7 @@ dashboard 等通用 consumer 读取旧任务时，缺失文件仍显示为 `unkn
 > `meta.prd_confirmed` 必须已落账。教训：**checklist 绿 ≠ 面板链绿**——两套
 > 判据必须读同一份词汇表。
 > **stub 盲区教训（2026-08-26，bc5e4f4 收录）**：降级链的单测 stub 若只返回值、不会**异步 reject**，则同步 try/catch 接不住异步拒绝的缺陷在 UT 全绿下照常过闸（`persistence.readFrom` 对未知 id 异步拒绝 → unhandled rejection → dsh fail-loud 杀宿主，真机才炸）。测降级链的 stub 必须模拟真实服务的失败时序（异步抛错），且 async 化后要显式断言 read() rejects-never。
+> **`sql-review` gate 语义（2026-08-31，质量指标 7）**：该 gate 不是命令执行结果，而是 `gate_sql_review.py` 的路由判定——diff 触碰 SQL 文件时要求 lifecycle 存在 `kind=sql-review` 且 `mode=ai` 与 `mode=human` 各 ≥1，判定通过后由主会话落 `--gate sql-review` 事件（hard）。它是 enum 内置词而非 plan 命令 id：匹配不到验证链节点属预期（SQL 路由是内容门禁，不是测试命令）。
 
 ## Baseline 文件 Schema
 
