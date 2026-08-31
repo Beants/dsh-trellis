@@ -1,0 +1,9 @@
+{"file": ".trellis/spec/guides/dashboard-evidence-contract.md", "reason": "面板/读侧证据展示契约——testData 家族与 no-empty-shells 惯例的单源"}
+{"file": ".trellis/spec/guides/lifecycle-events-protocol.md", "reason": "sql-review kind 顶层 mode/actor 字段与 PAYLOAD_HOIST 消费口径"}
+{"file": ".trellis/workflows/ai-native-harness-dev/references/quality-metrics.md", "reason": "8 指标映射表——findings/sqlReviews 承接指标 1/3/5/7 的口径单源"}
+{"file": ".trellis/spec/dsh-plugin/status-data-contract.md", "reason": "本任务触碰文件的 payload 字段契约——新增 findings/sqlReviews/actor 需回写此 spec（spec-first）"}
+{"file": ".trellis/spec/dsh-plugin/client-bundle-contract.md", "reason": "AC7 bundle 重建的构建契约"}
+{"file": ".trellis/tasks/08-31-findings-sqlreviews-readside/design.md", "reason": "技术设计：三层数据流 + producer/consumer 契约（含 round(,4)）+ 改动点表"}
+{"file": ".trellis/tasks/08-31-findings-sqlreviews-readside/implement.md", "reason": "执行计划：9 步 checklist（TDD 顺序）+ 验证命令 + AC8 负向声明"}
+{"file": ".trellis/tasks/08-31-findings-sqlreviews-readside/test-plan-unit.md", "reason": "单元测试方案（冻结 SHA）：UT-001~012，实现者按此产出测试，不得重新设计"}
+{"file": ".trellis/tasks/08-31-findings-sqlreviews-readside/test-plan-integration.md", "reason": "集成测试方案（冻结 SHA）：IT-001~004 fixture 字面值"}

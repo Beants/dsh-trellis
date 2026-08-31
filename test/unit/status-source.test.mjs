@@ -570,3 +570,107 @@ test("AW-UT-013 解耦：Rule A 仍走 circuitBreakerThreshold，不受 dispatch
   assert.ok(attention.some((a) => a.kind === "dispatch-blocked-run"));
   assert.equal(attention.filter((a) => a.kind === "rework-loop").length, 0);
 });
+
+// --- 08-31 findings/sqlReviews 读侧 (task 08-31-findings-sqlreviews-readside) --
+// Task-local UT-005…UT-010 (actor hoist + two attention probes).
+
+test("08-31 UT-005 sql-review 事件顶层 actor 提升进 payload（无 actor 不伪造）", () => {
+  const events = parseLifecycleEvents(
+    [
+      JSON.stringify({
+        kind: "sql-review",
+        ts: "2026-08-31T10:00:00+08:00",
+        mode: "human",
+        actor: "maxu8",
+        summary: "SQL sign-off",
+      }),
+      JSON.stringify({
+        kind: "sql-review",
+        ts: "2026-08-31T09:00:00+08:00",
+        mode: "ai",
+        summary: "AI 审核",
+      }),
+    ].join("\n"),
+  );
+  assert.equal(events[0].payload.actor, "maxu8");
+  assert.equal(events[0].payload.mode, "human");
+  assert.equal(events[1].payload.mode, "ai");
+  assert.equal("actor" in events[1].payload, false);
+});
+
+test("08-31 UT-006 human-gate 事件带 actor 同样提升（通用归责字段，三键共存）", () => {
+  const events = parseLifecycleEvents(
+    JSON.stringify({
+      kind: "human-gate",
+      ts: "2026-08-31T11:00:00+08:00",
+      anchor: "activation-approval",
+      actor: "xu",
+      verdict: "approved",
+    }),
+  );
+  assert.equal(events[0].payload.actor, "xu");
+  assert.equal(events[0].payload.anchor, "activation-approval");
+  assert.equal(events[0].payload.verdict, "approved");
+});
+
+/** Neutral-baseline synthesizeAttention runner for the 08-31 probes. */
+function readSideAttention({ gateEvents = [], findings } = {}) {
+  return synthesizeAttention({
+    taskMeta: { dir: "/nonexistent-0831", status: "in_progress", prdConfirmed: true, rollbacks: null },
+    baseline: null,
+    gateEvents,
+    lifecycleEvents: [],
+    phase: { step: "execute", subState: "implementing", stalled: false, minutesIdle: 0 },
+    chain: [],
+    latestGateTs: null,
+    findings,
+  });
+}
+
+test("08-31 UT-007 openP0P1 > 0 → findings-open-p0p1 WARN 项在场", () => {
+  const items = readSideAttention({
+    findings: { openP0P1: 1, total: 3, p0p1FixRate: 0.5 },
+  });
+  const item = items.find((a) => a.kind === "findings-open-p0p1");
+  assert.ok(item, "probe item present");
+  assert.equal(item.severity, "warning");
+  assert.match(item.title, /1/);
+});
+
+test("08-31 UT-008 openP0P1=0 / findings 缺失 → 无该探针项（缺参不炸）", () => {
+  const zero = readSideAttention({ findings: { openP0P1: 0 } });
+  assert.equal(zero.some((a) => a.kind === "findings-open-p0p1"), false);
+  const missing = readSideAttention({ findings: null });
+  assert.equal(missing.some((a) => a.kind === "findings-open-p0p1"), false);
+  const absent = readSideAttention({});
+  assert.equal(absent.some((a) => a.kind === "findings-open-p0p1"), false);
+});
+
+test("08-31 UT-009 test-like 门禁无 coverage.branches 记录 → coverage-unknown WARN", () => {
+  const items = readSideAttention({
+    gateEvents: [
+      gate({ gate: "unit", command: "node --test", metrics: { total: 5, passed: 5 } }),
+    ],
+  });
+  const item = items.find((a) => a.kind === "coverage-unknown");
+  assert.ok(item, "probe item present");
+  assert.equal(item.severity, "warning");
+});
+
+test("08-31 UT-010 覆盖率有记录（branches=91）→ 无 coverage-unknown 项", () => {
+  const items = readSideAttention({
+    gateEvents: [
+      gate({
+        gate: "unit",
+        command: "node --test",
+        metrics: { total: 5, passed: 5, coverage: { branches: 91 } },
+      }),
+    ],
+  });
+  assert.equal(items.some((a) => a.kind === "coverage-unknown"), false);
+  // 非 test-like 门禁（lint）且无 coverage → 豁免，同 Python 侧口径
+  const nonTest = readSideAttention({
+    gateEvents: [gate({ gate: "lint", command: "eslint ." })],
+  });
+  assert.equal(nonTest.some((a) => a.kind === "coverage-unknown"), false);
+});

@@ -602,6 +602,77 @@ const { total, groups } = listArchivedTasks(cwd, { limit, offset });  // 仅此�
 - IT-001·live…004·live（status-route.test.mjs）：live 合并/抛错隔离/
   liveExecution=false 无键/attention 追加与 +2 计数。
 
+## Scenario: testData.findings / testData.sqlReviews / lifecycle payload actor（08-31 质量指标读侧）
+
+> 2026-08-31 由 findings-sqlreviews-readside 任务沉淀：marketplace 6bad6b3 写侧
+> 把 `findings` 视图与 `lifecycle.sqlReviews` 聚合写进 report.json，本插件读侧
+> 接入。核心契约与上面 verdict 事故同族：**消费方逐字挂载 producer 投影，
+> 绝不在 JS 侧复刻聚合**（Python/JS 双实现漂移是 PAYLOAD_HOIST 注释明言的
+> 契约风险），**unknown 不伪装**（null 修复率 ≠ 0%，缺 actors ≠ 空名单）。
+
+### 1. Scope / Trigger
+
+任何消费 report.json `findings` / `lifecycle.sqlReviews` 投影、或
+lifecycle-events.jsonl 顶层 `actor` 字段的代码：`loadTestData`
+（status-route.js）、`synthesizeAttention` 探针、`parseLifecycleEvents`
+hoist、`src-client/` findings/SQL 展示面。
+
+### 2. Signatures
+
+```js
+// status-route.js loadTestData（唯一装载点，report.json 单次解析复用）
+testData.findings    // 非空对象才挂；producer = findings_log.summarize
+                     // {total, bySeverity{total,fixed,wont_fix,open},
+                     //  openP0P1, p0p1FixRate}  p0p1FixRate=round(x,4)，分母≤0→null
+testData.sqlReviews  // 非空对象才挂；producer = report_store lifecycle 聚合
+                     // {total, byMode{ai,human}, actors?}  actors 仅非空才挂
+
+// status-source.js PAYLOAD_HOIST_FIELDS += "actor"（时间线归责字段）
+event.payload.actor  // 源事件顶层有才进；无 → 无键（不伪造空串）
+
+// src-client/findings-format.js（react-free 纯函数，panel.jsx 再导出）
+formatFixRate(0.5) → "50%"   formatFixRate(null) → "unknown"（绝不 "0%"）
+findingsSummaryLine(f) → "🔎 N findings（P0/P1 未闭环 X）" | null
+```
+
+### 3. Contracts
+
+- **禁止直读 findings.jsonl 复刻 summarize()**——数据源 = report.json 投影；
+  新鲜度取舍同 testStats（record-check/finish 时幂等全量重建）。
+- **逐字挂载**：loadTestData 对两个投影不做字段裁剪/补默认；deepStrictEqual
+  与 producer 输出一致（含 actors 键的在场/缺席语义）。
+- **unknown 三不伪装**：`p0p1FixRate:null` → 面板 "unknown"（非 0%）；
+  sqlReviews 无 `actors` → 不渲染名单（非空串）；覆盖率无
+  `metrics.coverage.branches` 记录 → attention WARN `coverage-unknown`（非 0%）。
+- **attention 探针**（US-004，WARN 级、镜像 delivery_checklist 的
+  `_check_findings_closure` / `_check_coverage_threshold`，只呈现不判定）：
+  `findings.openP0P1 > 0` → `findings-open-p0p1`；test-like 门禁已跑且无任何
+  coverage.branches 记录 → `coverage-unknown`（非 test-like / 零门禁事件豁免，
+  同 Python 侧口径）。探针输入 = computeStatus 喂的同一 loadTestData 结果，
+  不二次读盘，synthesizeAttention 保持纯函数。
+- **SQL 双证据语义**：`byMode.ai ≥1 && byMode.human ≥1` 为齐备；缺 human →
+  面板提示态——门禁判定归 gate_sql_review.py，读侧只呈现。
+- **时间线**：sql-review 事件进 buildActivity（summary 优先，`SQL 审核
+  ${mode} · ${actor}` 兜底）；`actor` 是 human-gate/sql-review 通用归责字段，
+  hoist 追加对既有 kind 纯增量。
+
+### 4. Validation & Error Matrix
+
+| 输入 | 行为 |
+|---|---|
+| report.json 缺失 / 畸形 JSON / 无对应键 | testData 无 findings/sqlReviews 键，不抛错 |
+| findings 投影空对象 | 同上（非空对象才挂） |
+| `p0p1FixRate: null` | 徽标 "unknown"，探针不涉足 |
+| `openP0P1: 0` / findings 缺失 | 无 findings-open-p0p1 项 |
+| lifecycle 事件顶层无 actor | payload 无 actor 键 |
+| 面板数据缺键 | FindingsCard/SqlReviewLine/摘要行整体不渲染（no empty shells） |
+
+### 5. Tests Required
+
+- 08-31 任务 UT-001…012 / IT-001…003（test/unit/status-test-data.test.mjs、
+  status-source.test.mjs、panel-findings-format.test.mjs、
+  test/api/status-test-data.test.mjs 的 08-31 前缀段落）。
+
 ## Known Issues（有意不修，2026-08-27 审计沉淀）
 
 - **task.json.commit 语义 = 归档时刻 HEAD**（after_archive 钩子），多提交

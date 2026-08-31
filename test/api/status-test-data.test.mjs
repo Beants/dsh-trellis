@@ -164,3 +164,134 @@ test("IT-002 lib/client.js (rebuilt) contains the test-data display markers", ()
   assert.ok(bundle.includes("净增"), "US-004 summary line 净增");
   assert.ok(bundle.includes("test-count-provenance"), "attention kind tag map marker");
 });
+
+// ---------------------------------------------------------------------------
+// 08-31-findings-sqlreviews-readside — IT-001…IT-003 (task-local IDs):
+// new projections end-to-end through computeStatus over mkdtemp task trees
+// (same invocation shape as IT-001d above; the route handler is a thin
+// adapter around computeStatus).
+// ---------------------------------------------------------------------------
+
+/** mkdtemp workspace with one task dir; returns {cwd, taskDir, cleanup}. */
+function readSideFixture({ reportJson, lifecycleJsonl, attribution } = {}) {
+  const cwd = mkdtempSync(path.join(tmpdir(), "tsc-0831-"));
+  const taskDir = path.join(cwd, ".trellis", "tasks", "0831-demo");
+  mkdirSync(taskDir, { recursive: true });
+  writeFileSync(
+    path.join(cwd, ".trellis", "workflow.md"),
+    "# wf [workflow-state:x] y [/workflow-state:x]",
+  );
+  writeFileSync(
+    path.join(taskDir, "task.json"),
+    JSON.stringify({ id: "0831-demo", status: "in_progress", base_branch: "main" }),
+  );
+  if (reportJson != null) {
+    writeFileSync(path.join(taskDir, "report.json"), reportJson);
+  }
+  if (lifecycleJsonl != null) {
+    writeFileSync(path.join(taskDir, "lifecycle-events.jsonl"), lifecycleJsonl);
+  }
+  if (attribution != null) {
+    writeFileSync(path.join(taskDir, "attribution.json"), attribution);
+  }
+  return { cwd, taskDir, cleanup: () => rmSync(cwd, { recursive: true, force: true }) };
+}
+
+test("08-31 IT-001 新投影端到端：payload 携带 findings/sqlReviews/actor 时间线行", () => {
+  const fx = readSideFixture({
+    reportJson: JSON.stringify({
+      findings: {
+        total: 3,
+        bySeverity: {
+          P0: { total: 1, fixed: 0, wont_fix: 0, open: 1 },
+          P1: { total: 1, fixed: 1, wont_fix: 0, open: 0 },
+          P2: { total: 1, fixed: 0, wont_fix: 1, open: 0 },
+        },
+        openP0P1: 1,
+        p0p1FixRate: 0.5,
+      },
+      lifecycle: { sqlReviews: { total: 2, byMode: { ai: 1, human: 1 }, actors: ["maxu8"] } },
+    }),
+    lifecycleJsonl: [
+      JSON.stringify({
+        schema: 1,
+        kind: "sql-review",
+        ts: "2026-08-31T10:00:00+08:00",
+        mode: "human",
+        actor: "maxu8",
+        summary: "SQL sign-off",
+      }),
+      JSON.stringify({
+        schema: 1,
+        kind: "sql-review",
+        ts: "2026-08-31T09:00:00+08:00",
+        mode: "ai",
+        summary: "AI 审核",
+      }),
+    ].join("\n"),
+  });
+  try {
+    const payload = computeStatus({ cwd: fx.cwd, taskId: "0831-demo", diffFiles: null });
+    assert.equal(payload.trellis, true);
+    assert.deepEqual(payload.testData.findings, {
+      total: 3,
+      bySeverity: {
+        P0: { total: 1, fixed: 0, wont_fix: 0, open: 1 },
+        P1: { total: 1, fixed: 1, wont_fix: 0, open: 0 },
+        P2: { total: 1, fixed: 0, wont_fix: 1, open: 0 },
+      },
+      openP0P1: 1,
+      p0p1FixRate: 0.5,
+    });
+    assert.deepEqual(payload.testData.sqlReviews, {
+      total: 2,
+      byMode: { ai: 1, human: 1 },
+      actors: ["maxu8"],
+    });
+    // US-003 timeline row: sql-review events carry mode + actor (the parsed
+    // events surface via the activity timeline, newest-first)
+    const sqlRow = payload.activity.find((r) => /SQL sign-off/.test(r.text));
+    assert.ok(sqlRow, "sql-review timeline row present");
+    assert.equal(sqlRow.ts, "2026-08-31T10:00:00+08:00");
+    // US-004 probe rides the same payload: openP0P1=1 → WARN item
+    const probe = payload.attention.find((a) => a.kind === "findings-open-p0p1");
+    assert.ok(probe, "findings-open-p0p1 probe present");
+    assert.equal(probe.severity, "warning");
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("08-31 IT-002 legacy 任务零回归：testData 键集合 = [attribution]", () => {
+  const fx = readSideFixture({ attribution: JSON.stringify({ schema: 1 }) });
+  try {
+    const payload = computeStatus({ cwd: fx.cwd, taskId: "0831-demo", diffFiles: null });
+    assert.equal(payload.trellis, true);
+    assert.ok(payload.testData, "testData present (attribution branch)");
+    assert.deepEqual(Object.keys(payload.testData), ["attribution"]);
+    // 顶层既有键仍在（phase/chain/baseline 照常）
+    assert.ok(payload.phase);
+    assert.ok(Array.isArray(payload.chain));
+    assert.equal(payload.baseline, null);
+    // 新探针对 legacy（无 findings、无 gate 事件）双沉默
+    assert.equal(payload.attention.some((a) => a.kind === "findings-open-p0p1"), false);
+    assert.equal(payload.attention.some((a) => a.kind === "coverage-unknown"), false);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("08-31 IT-003 畸形 report.json 优雅降级：不抛错，新键缺省", () => {
+  const fx = readSideFixture({
+    reportJson: '"{broken',
+    attribution: JSON.stringify({ schema: 1 }),
+  });
+  try {
+    const payload = computeStatus({ cwd: fx.cwd, taskId: "0831-demo", diffFiles: null });
+    assert.equal(payload.trellis, true); // no 500-equivalent throw
+    // 与 testStats 畸形降级先例一致：report 侧全部缺省，attribution 保留
+    assert.deepEqual(Object.keys(payload.testData), ["attribution"]);
+  } finally {
+    fx.cleanup();
+  }
+});

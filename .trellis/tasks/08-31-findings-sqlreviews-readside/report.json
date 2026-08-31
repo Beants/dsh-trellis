@@ -1,0 +1,29 @@
+{
+  "lifecycle": {
+    "reviewVerdicts": [
+      {
+        "verdict": "CONDITIONAL",
+        "ts": "2026-08-31T05:33:58Z",
+        "mode": "agent"
+      },
+      {
+        "verdict": "APPROVED",
+        "ts": "2026-08-31T05:38:23Z",
+        "mode": "agent"
+      }
+    ]
+  },
+  "findings": {
+    "total": 1,
+    "bySeverity": {
+      "P1": {
+        "total": 1,
+        "fixed": 1,
+        "wont_fix": 0,
+        "open": 0
+      }
+    },
+    "openP0P1": 0,
+    "p0p1FixRate": 1.0
+  }
+}

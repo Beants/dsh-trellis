@@ -1,0 +1,33 @@
+{
+  "id": "findings-sqlreviews-readside",
+  "name": "findings-sqlreviews-readside",
+  "title": "读侧接入 findings 与 sqlReviews 投影",
+  "description": "",
+  "status": "in_progress",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "Xu",
+  "assignee": "Xu",
+  "createdAt": "2026-08-31",
+  "completedAt": null,
+  "branch": "main",
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "prd_confirmed": "2026-08-31T05:39:13+00:00",
+    "test_plan_sha256": {
+      "test-plan-unit.md": "336bdbeaf5186ceadab95e83d3abbf8ec41dfcbcab69c6d6003283389bcb01d8",
+      "test-plan-integration.md": "6b0cca79107a30a57febaf83b31438e383a5d0c94beca2fc51f536becbe8709e"
+    },
+    "ac_checked_at": "2026-08-31T05:58:48+00:00"
+  }
+}

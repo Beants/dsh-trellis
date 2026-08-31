@@ -310,3 +310,104 @@ test("UT-012 损坏/空/双缺容错：不抛错、省键或 null", () => {
   }
   assert.equal(loadTestData(none.taskDir), null);
 });
+
+// --- 08-31 findings/sqlReviews 读侧 (task 08-31-findings-sqlreviews-readside) --
+// Maps to that task's test-plan-unit.md UT-001…UT-004 (task-local IDs; the
+// 08-28 UT numbering above is a different task's space).
+
+// Fixture baseline (implement.md step 1, hand-computed): P0 open×1, P1
+// fixed×1, P2 wont-fix×1 → total 3; openP0P1 counts P0+P1 open only = 1;
+// p0p1FixRate denominator = (P0+P1 total) − (P0+P1 wont_fix) = 2−0 = 2,
+// numerator = fixed = 0+1 = 1 → round(1/2, 4) = 0.5.
+const FINDINGS_FIXTURE = {
+  total: 3,
+  bySeverity: {
+    P0: { total: 1, fixed: 0, wont_fix: 0, open: 1 },
+    P1: { total: 1, fixed: 1, wont_fix: 0, open: 0 },
+    P2: { total: 1, fixed: 0, wont_fix: 1, open: 0 },
+  },
+  openP0P1: 1,
+  p0p1FixRate: 0.5,
+};
+
+test("08-31 UT-001 loadTestData 读取 report.findings 并逐字段一致", () => {
+  const { taskDir, cleanup } = tmpTaskDir();
+  try {
+    writeFileSync(
+      path.join(taskDir, "report.json"),
+      JSON.stringify({ findings: FINDINGS_FIXTURE }),
+    );
+    const testData = loadTestData(taskDir);
+    assert.deepEqual(testData.findings, FINDINGS_FIXTURE);
+    assert.equal(testData.findings.p0p1FixRate, 0.5);
+    assert.equal(testData.findings.openP0P1, 1);
+  } finally {
+    cleanup();
+  }
+});
+
+test("08-31 UT-002 loadTestData 读取 report.lifecycle.sqlReviews（含无 actors 变体）", () => {
+  const withActors = tmpTaskDir();
+  const noActors = tmpTaskDir();
+  try {
+    writeFileSync(
+      path.join(withActors.taskDir, "report.json"),
+      JSON.stringify({
+        lifecycle: { sqlReviews: { total: 2, byMode: { ai: 1, human: 1 }, actors: ["maxu8"] } },
+      }),
+    );
+    const a = loadTestData(withActors.taskDir);
+    assert.deepEqual(a.sqlReviews, {
+      total: 2,
+      byMode: { ai: 1, human: 1 },
+      actors: ["maxu8"],
+    });
+
+    writeFileSync(
+      path.join(noActors.taskDir, "report.json"),
+      JSON.stringify({ lifecycle: { sqlReviews: { total: 1, byMode: { ai: 1 } } } }),
+    );
+    const b = loadTestData(noActors.taskDir);
+    assert.deepEqual(b.sqlReviews, { total: 1, byMode: { ai: 1 } });
+    // 不伪造空名单：producer 未写 actors 键 → consumer 也不挂
+    assert.equal("actors" in b.sqlReviews, false);
+  } finally {
+    withActors.cleanup();
+    noActors.cleanup();
+  }
+});
+
+test("08-31 UT-003 无 report.json / 仅 testStats → 新键不在场（legacy 零变化）", () => {
+  const noReport = tmpTaskDir();
+  const statsOnly = tmpTaskDir();
+  try {
+    writeFileSync(path.join(noReport.taskDir, "attribution.json"), JSON.stringify({}));
+    const a = loadTestData(noReport.taskDir);
+    assert.equal("findings" in a, false);
+    assert.equal("sqlReviews" in a, false);
+
+    writeFileSync(
+      path.join(statsOnly.taskDir, "report.json"),
+      JSON.stringify({ testStats: { totalCases: 5 } }),
+    );
+    const b = loadTestData(statsOnly.taskDir);
+    assert.ok(b.testStats);
+    assert.equal(b.findings, undefined);
+    assert.equal(b.sqlReviews, undefined);
+  } finally {
+    noReport.cleanup();
+    statsOnly.cleanup();
+  }
+});
+
+test("08-31 UT-004 report.json 畸形 JSON → 不抛错且新键缺省", () => {
+  const { taskDir, cleanup } = tmpTaskDir();
+  try {
+    writeFileSync(path.join(taskDir, "report.json"), "{broken json");
+    writeFileSync(path.join(taskDir, "attribution.json"), JSON.stringify({}));
+    const testData = loadTestData(taskDir);
+    assert.deepEqual(Object.keys(testData), ["attribution"]);
+  } finally {
+    cleanup();
+  }
+});

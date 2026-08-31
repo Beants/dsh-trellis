@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "mode": "required",
+  "commands": [
+    { "id": "unit", "command": "node --test test/unit/*.test.mjs" },
+    { "id": "api", "command": "node --test test/api/*.test.mjs" },
+    { "id": "pyunit", "command": "python3 -m unittest discover -s .trellis/workflows/ai-native-harness-dev/tests" }
+  ]
+}

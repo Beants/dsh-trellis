@@ -1634,6 +1634,169 @@ function TestStatsCard({ testData }) {
 }
 
 // ---------------------------------------------------------------------------
+// findings / SQL 审核读侧 (08-31-findings-sqlreviews-readside US-001/002):
+// report.json findings + lifecycle.sqlReviews projections, from the route
+// payload's testData section. Hidden ENTIRELY when the projection is absent
+// — no empty shells (same convention as TestStatsCard above). Pure text
+// formatters live in ./findings-format.js (react-free, unit-testable).
+// ---------------------------------------------------------------------------
+
+export { formatFixRate, findingsSummaryLine } from "./findings-format.js";
+
+/** US-001 summary line `🔎 N findings（P0/P1 未闭环 X）` for the task card. */
+function FindingsSummaryLine({ findings }) {
+  const line = findingsSummaryLine(findings);
+  if (line == null) return null;
+  return React.createElement(
+    "div",
+    {
+      style: {
+        fontSize: FONT.body,
+        color: tc.text2,
+        marginBottom: SPACE.md,
+        fontVariantNumeric: "tabular-nums",
+      },
+    },
+    line,
+  );
+}
+
+/** Severity → statusTint kind for the bySeverity row's left pill. */
+const FINDINGS_SEV_TINT = { P0: "critical", P1: "warn" };
+
+function FindingsCard({ testData }) {
+  const findings = testData?.findings;
+  if (!findings || typeof findings !== "object") return null;
+  const bySeverity = findings.bySeverity ?? {};
+  const rowStyle = {
+    display: "flex",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: SPACE.sm,
+    fontSize: FONT.body,
+    color: tc.text2,
+    fontVariantNumeric: "tabular-nums",
+  };
+  const badge = (text, kind, title) => {
+    const tint = statusTint(kind);
+    return React.createElement(
+      "span",
+      {
+        title,
+        style: {
+          fontSize: FONT.micro,
+          borderRadius: RADIUS.pill,
+          padding: "0 6px",
+          lineHeight: "16px",
+          color: tint.fg,
+          background: tint.bg,
+          border: `1px solid ${tint.border}`,
+          whiteSpace: "nowrap",
+          flex: "none",
+        },
+      },
+      text,
+    );
+  };
+  return React.createElement(
+    Card,
+    {
+      title: "Findings",
+      meta: React.createElement(
+        "span",
+        { style: { display: "inline-flex", gap: SPACE.xs, alignItems: "center" } },
+        // openP0P1 badge: warn tint only on a POSITIVE count (0 = closed,
+        // info tone; unknown → "?" like the rest of the card)
+        badge(
+          `未闭环 ${findings.openP0P1 ?? "?"}`,
+          Number(findings.openP0P1) > 0 ? "warn" : "ok",
+          "P0/P1 open findings（report.json findings.openP0P1）",
+        ),
+        // fix-rate badge: null → "unknown", never a fabricated 0% (D3)
+        badge(
+          `修复率 ${formatFixRate(findings.p0p1FixRate)}`,
+          findings.p0p1FixRate == null ? "neutral" : "ok",
+          "p0p1FixRate = fixed/(P0+P1 total − wont_fix)，分母 ≤0 时为 unknown",
+        ),
+      ),
+    },
+    React.createElement(
+      "div",
+      { style: { display: "flex", flexDirection: "column", gap: SPACE.xs } },
+      ...Object.entries(bySeverity).map(([sev, s]) =>
+        React.createElement(
+          "div",
+          { key: sev, style: rowStyle },
+          React.createElement(
+            "span",
+            {
+              style: {
+                color: statusTint(FINDINGS_SEV_TINT[sev] ?? "neutral").fg,
+                fontWeight: 600,
+              },
+            },
+            sev,
+          ),
+          React.createElement(
+            "span",
+            null,
+            `total ${s?.total ?? "?"} · open ${s?.open ?? "?"} · fixed ${s?.fixed ?? "?"} · wont_fix ${s?.wont_fix ?? "?"}`,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/**
+ * US-002 SQL 审核双证据行: `ai N / human N · sign-off actors`. byMode.human
+ * absent/0 → 提示态 (warn tint, "双证据未齐") — never masquerades as
+ * covered; the enforcement judgment stays with gate_sql_review.py, the
+ * read side only presents. actors absent → no name list (not fabricated).
+ */
+function SqlReviewLine({ sqlReviews }) {
+  if (!sqlReviews || typeof sqlReviews !== "object") return null;
+  const byMode = sqlReviews.byMode ?? {};
+  const ai = byMode.ai ?? 0;
+  const human = byMode.human ?? 0;
+  const dual = Number(human) > 0;
+  const tint = statusTint(dual ? "ok" : "warn");
+  const actors = Array.isArray(sqlReviews.actors) ? sqlReviews.actors.join(", ") : null;
+  return React.createElement(
+    Card,
+    { title: "SQL 审核", meta: dual ? "双证据齐备" : "双证据未齐" },
+    React.createElement(
+      "div",
+      {
+        style: {
+          display: "flex",
+          alignItems: "baseline",
+          gap: SPACE.sm,
+          fontSize: FONT.body,
+          color: dual ? tc.text2 : tint.fg,
+          fontVariantNumeric: "tabular-nums",
+        },
+      },
+      `ai ${ai} / human ${human}`,
+      actors != null
+        ? React.createElement(
+            "span",
+            { style: { fontSize: FONT.micro, color: tc.text3 } },
+            `sign-off ${actors}`,
+          )
+        : null,
+      dual
+        ? null
+        : React.createElement(
+            "span",
+            { style: { fontSize: FONT.micro, color: tint.fg } },
+            "人工审核证据缺失（gate_sql_review 要求 ai+human 各 ≥1）",
+          ),
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
 // 需要你介入 — attention inbox
 // ---------------------------------------------------------------------------
 
@@ -1649,6 +1812,9 @@ const ATTENTION_KIND_LABELS = {
   "evidence-stale": "证据滞后",
   "rework-loop": "派发打环",
   "dispatch-blocked-run": "子代理卡点",
+  // 08-31 read-side probes (US-004)
+  "findings-open-p0p1": "findings 未闭环",
+  "coverage-unknown": "覆盖率未知",
 };
 
 function AttentionItem({ item }) {
@@ -2636,6 +2802,9 @@ export function WorkflowPanel(props) {
       // the current task's report.json testStats is present; X omitted when
       // addedCases is absent. Never a batch read (D4: current task only).
       React.createElement(TestSummaryLine, { testStats: data.testData?.testStats }),
+      // 08-31 US-001: findings summary line — only when the current task's
+      // report.json carries the findings projection; null → row hidden.
+      React.createElement(FindingsSummaryLine, { findings: data.testData?.findings }),
       // 段位卡片形态：stepper 列位与下方卡片一一对齐 + 每段一张卡（全段
       // 进度常显）；旧 payload（无 phases）退回 phase 驱动的 stepper。
       // phases:[]（no-task 边界）走新分支但不渲染空 stepper/cards。
@@ -2719,6 +2888,10 @@ export function WorkflowPanel(props) {
     // 测试统计 + 归因后验 (08-28-test-data-dashboard US-003/006): rendered
     // only when the route sent a testData section; absent → no card at all.
     React.createElement(TestStatsCard, { testData: data.testData ?? null }),
+    // 08-31 findings 卡 + SQL 双证据行 (US-001/002): rendered only when the
+    // route sent the respective projection; absent → no card at all.
+    React.createElement(FindingsCard, { testData: data.testData ?? null }),
+    React.createElement(SqlReviewLine, { sqlReviews: data.testData?.sqlReviews ?? null }),
     // spec / skill 使用 (08-27-usage-telemetry US-003): in-memory per-session
     // usage section; renders only when the host sent one (trellis payloads),
     // with explicit empty states inside.
