@@ -1641,7 +1641,10 @@ function TestStatsCard({ testData }) {
 // formatters live in ./findings-format.js (react-free, unit-testable).
 // ---------------------------------------------------------------------------
 
-export { formatFixRate, findingsSummaryLine } from "./findings-format.js";
+// NOTE: plain import (NOT `export {…} from`) — a re-export does not bind the
+// names into this module's scope, so local call sites below would throw
+// ReferenceError at render time (caught by IT-004 GUI smoke, fixed 08-31).
+import { formatFixRate, findingsSummaryLine } from "./findings-format.js";
 
 /** US-001 summary line `🔎 N findings（P0/P1 未闭环 X）` for the task card. */
 function FindingsSummaryLine({ findings }) {

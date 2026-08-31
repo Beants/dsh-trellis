@@ -1,5 +1,13 @@
 {
   "lifecycle": {
+    "humanGates": {
+      "total": 3,
+      "byAnchor": {
+        "prd-confirm": 1,
+        "activation-approval": 1,
+        "commit-confirm": 1
+      }
+    },
     "reviewVerdicts": [
       {
         "verdict": "CONDITIONAL",
@@ -25,5 +33,6 @@
     },
     "openP0P1": 0,
     "p0p1FixRate": 1.0
-  }
+  },
+  "taskEndTime": null
 }

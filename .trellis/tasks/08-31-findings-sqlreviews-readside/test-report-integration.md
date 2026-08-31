@@ -25,9 +25,9 @@
 
 ## ③ 测试过程问题记录（Issue Log）
 
-无。
-
-（关联说明：单元报告 Issue #1 的 severity 字面偏离同样影响 UT-007/UT-009 所支撑的探针展示，不影响本报告用例判定。）
+| # | 关联用例 | 问题现象（实际观察） | 是否阻塞 | 临时处置 | 根因 | 解决过程及代码修改 | 修复状态 |
+|---|----------|---------------------|----------|----------|------|-------------------|----------|
+| 1 | IT-004 | GUI 渲染报错：`[trellis-card] 渲染出错：findingsSummaryLine is not defined`（用户冒烟实测，2026-08-31） | 是（面板渲染中断） | 无（立即转修复） | `src-client/panel.jsx:1644` 误用再导出 `export { formatFixRate, findingsSummaryLine } from "./findings-format.js"`——ESM 再导出不把名字绑定进本模块作用域，:1648/:1717 调用点成自由变量 → 运行时 ReferenceError。UT 直测 findings-format.js 不经 panel 布线、esbuild 不做未定义标识符静态分析、bundle marker 只验在场不验绑定，三道门禁均未拦住 | 按 systematic-debugging 四阶段：根因（ESM 过境导出语义）→ 对照（本文件其余依赖均为普通 import，:13-20）→ 最小修复：再导出改普通 import（panel.jsx:1644-1647，含 NOTE 注释留痕）→ 重建 bundle + 全量回归 318/0。findings 账本 F-002（P1, source=check） | 代码已修复待复验——用户刷新 GUI 复跑 IT-004 四步断言后 resolve F-002 |
 
 ## 待人工核验清单
 
