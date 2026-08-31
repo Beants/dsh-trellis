@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "task": "08-31-findings-sqlreviews-readside",
-  "ts": "2026-08-31T05:54:01Z",
+  "ts": "2026-08-31T06:16:09Z",
   "commands": {
     "unit": {
       "command": "node --test test/unit/*.test.mjs",
       "exit_code": 0,
       "failures": [],
-      "duration_ms": 267,
+      "duration_ms": 261,
       "metrics": {
         "total": 220,
         "passed": 220,
@@ -19,7 +19,7 @@
       "command": "node --test test/api/*.test.mjs",
       "exit_code": 0,
       "failures": [],
-      "duration_ms": 517,
+      "duration_ms": 558,
       "metrics": {
         "total": 98,
         "passed": 98,
@@ -31,7 +31,7 @@
       "command": "python3 -m unittest discover -s .trellis/workflows/ai-native-harness-dev/tests",
       "exit_code": 0,
       "failures": [],
-      "duration_ms": 7239,
+      "duration_ms": 7504,
       "metrics": {
         "total": 302,
         "passed": 302,
@@ -41,7 +41,7 @@
     }
   },
   "captured_task_status": "in_progress",
-  "workspace_sha256": "c847f884897f78f29795b0fd918bdf3db1dfea24877aa733d73bad5e5f4bbf37",
+  "workspace_sha256": "ecf0fb7ac65007a2942686ff1ea518f684f685b4d2b06abaeec0f85beec07797",
   "workspace_sha256_note": "SHA-256 over sorted (path, content-sha256) of all git-tracked files at snapshot time; null when git is unavailable",
   "evidence_plan": {
     "sha256": "a137bb50fc13750f08bb80a462f68428060c408735596cbe3fe4b703af670901"
