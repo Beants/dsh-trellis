@@ -3,3 +3,4 @@
 {"schema":1,"ts":"2026-08-31T05:57:00Z","task":"08-31-findings-sqlreviews-readside","kind":"human-gate","anchor":"prd-confirm","actor":"xu","summary":"PRD 经人工显式批准（含 P1 探针范围拍板）；gate_prd_confirm --confirm 已落 task.json meta"}
 {"schema":1,"ts":"2026-08-31T05:57:00Z","task":"08-31-findings-sqlreviews-readside","kind":"human-gate","anchor":"activation-approval","actor":"xu","summary":"1.4 激活门禁人工批准（呈报包含 plan review APPROVED verdict + findings 闭环说明）"}
 {"schema":1,"ts":"2026-08-31T05:59:39Z","task":"08-31-findings-sqlreviews-readside","kind":"human-gate","anchor":"commit-confirm","actor":"xu","summary":"Phase 3.4 提交 aad0dc0（29 文件 +1754/-2，交付清单 READY）"}
+{"schema":1,"ts":"2026-08-31T07:46:40Z","task":"findings-sqlreviews-readside","kind":"phase-transition","fromStatus":"in_progress","toStatus":"completed","summary":"task archived; status completed; commit 8f4f444"}
