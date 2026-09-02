@@ -45,6 +45,13 @@
   的 Web 设置页走原生 `settingsScope` 服务即可，无需补丁——本插件设置标签页
   （08-26-settings-hot-reload）即按此实现，契约见
   [settings-namespace-contract.md](./settings-namespace-contract.md)。
+- **`ctx.skills` provider 是 cwd 敏感且按 (scope, cwd) 缓存**（2026-09-02 实装
+  验证，`@deepseek-ai/dsh-skill/lib/types/index.d.ts`）：`SkillProvider.list/get`
+  收到的 `SkillLookupOptions.cwd` 即工作区选择器（官方注释 "cwd selects
+  workspace-sensitive skills"）；registry 缓存已完成目录，`registerProvider`
+  工厂收到的 `control.invalidate()` 清缓存并广播 `skills/change`。本插件
+  bundled skills 据此门控（cwd 有 `.trellis/` 目录才供给，cwd 缺省视为非特定
+  查询照常供给），`/trellis-init` 成功后调用 invalidate 防止空目录缓存滞留。
 
 ### 本仓库资产边界（08-26-trellis-git-guard 任务沉淀）
 

@@ -16,7 +16,7 @@
 
 | 能力 | 说明 |
 | --- | --- |
-| **15 个 Trellis 技能** | `trellis-start` / `continue` / `finish-work`、五个工作流技能（`brainstorm` / `before-dev` / `check` / `break-loop` / `update-spec`）、DSH 版子代理派发定义（`trellis-agent-implement/check/research`）、内置技能（`trellis-channel` / `trellis-session-insight` / `trellis-spec-bootstrap` / `trellis-meta`） |
+| **15 个 Trellis 技能** | `trellis-start` / `continue` / `finish-work`、五个工作流技能（`brainstorm` / `before-dev` / `check` / `break-loop` / `update-spec`）、DSH 版子代理派发定义（`trellis-agent-implement/check/research`）、内置技能（`trellis-channel` / `trellis-session-insight` / `trellis-spec-bootstrap` / `trellis-meta`）。**按工作区门控**：无 `.trellis/` 目录的工作区，bundled 技能目录零贡献 |
 | **`/trellis-*` 命令** | `/trellis-init` 在会话工作区一键生成 `.trellis/`；`/trellis-status` 查看会话状态；`/trellis-start` / `continue` / `finish-work` 会话指引 |
 | **每轮工作流状态注入** | 插件用 per-agent 的 systemPrompt section（每次 prompt 组装重新求值）复刻 Trellis 的 `inject-workflow-state`——每轮都携带当前任务 + workflow.md 的阶段指引。注入走 system 前缀而非对话消息（DSH 另有 `agent/pre-step` waterfall 可注入 user-role 消息，见下文路线说明） |
 | **Web 状态卡** | 会话头部状态胶囊 + 「trellis workflow」标签页（进度轨道 / 介入收件箱 / 活动流 / 验证链），只读端点供数，非 Trellis 工作区零打扰 |
@@ -41,7 +41,7 @@ prompt-section 等价机制：
 - **注入路线取舍**：systemPrompt section 每轮重组进 system 前缀——token 形态稳定、KV cache 友好、不向对话历史塞消息、无全局开关可使其失效。备选路线均已源码级评估（结论沉淀于 `.trellis/spec/dsh-plugin/`）：`agent/pre-step` 手动注入的消息会持久化进会话历史（无去重则逐轮累积）；DSH 原生的 `systemPrompt.context()` 路线仅在内容变化时物化 user-role 快照（自动去重），是未来若迁移的首选路径。现路线无痛点，维持不动。代价是 prompt section 必须同步求值（无法直接执行 Python），因此完整上下文走 pull-based；
 - 面包屑只注入**主会话**（子代理的派发 prompt 自带任务行，与上游跳过子代理的行为一致）；
 - 任务状态解析对齐 Trellis 自身契约（与 Web 状态卡共用同一解析函数）：优先精确会话指针 `sessions/<sessionId>.json`，其次**恰好一个**指针文件（多窗口 refuse-to-guess），再回退 `.trellis/.current-task`；
-- 非 Trellis 工作区完全不打扰（不注册 section）。
+- 非 Trellis 工作区完全不打扰：不注册 section，bundled 技能 provider 对无 `.trellis/` 目录的 cwd 返回空目录（宿主 `SkillLookupOptions.cwd` 契约）；`/trellis-init` 成功后自动失效技能目录缓存，新脚手架无需重启即可看到技能。
 
 ### 注入效果示例
 
