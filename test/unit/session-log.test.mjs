@@ -327,13 +327,15 @@ test("UT-011 三级降级链：query 全量 / sessions 内存 / persistence 增�
   assert.equal(r2.subagents.length, 1);
   assert.equal(r2.subagents[0].kind, "trellis");
 
-  // tier 2: sessionPersistence.readFrom incremental
+  // tier 2: sessionPersistence.readFrom — fromSeq=0 (read from the start;
+  // the window cap is applied downstream by tail()). dsh-session-persistence
+  // contract (0.1.1-rc.2 & 0.1.2-rc.1 alike): readFrom(id, fromSeq, signal).
   const q3 = createLiveProvider({
     getService: stubServices({
       ...AGENTS,
       sessionPersistence: {
-        readFrom: (sid, count) => {
-          assert.ok(typeof count === "number" && count > 0, "readFrom receives a window count");
+        readFrom: (sid, fromSeq) => {
+          assert.equal(fromSeq, 0, "readFrom receives fromSeq=0 (start offset), not a window count");
           return { events: [USER_MSG(1, 2100), USER_MSG(2, 2200)], meta: {} };
         },
       },
@@ -343,6 +345,89 @@ test("UT-011 三级降级链：query 全量 / sessions 内存 / persistence 增�
   assert.equal(r3.available, true);
   assert.deepEqual(r3.degraded, []);
   assert.equal(r3.lastActivityAt, 2200);
+});
+
+test("UT-011b tier-1 双形状兼容：snapshotEvents() 方法（dsh 0.1.2-rc.1）/ .events 属性（0.1.1-rc.2）", async () => {
+  const events = [
+    USER_MSG(1, 1000),
+    ev("tool/call", { callId: "c1", name: "subagent", arguments: '{"prompt":"trellis x"}' }, 2, 1100),
+    USER_MSG(3, 1200),
+  ];
+  const AGENTS = { agents: { get: () => ({ status: "idle" }) } };
+
+  // 0.1.2-rc.1 shape: Session.events getter removed; snapshotEvents() returns
+  // a frozen array (dsh-session/lib/index.js:1342). No .events property.
+  const qNew = createLiveProvider({
+    getService: stubServices({
+      ...AGENTS,
+      sessions: {
+        get: (sid) => (sid === "s-new" ? { snapshotEvents: () => Object.freeze([...events]), header: {} } : null),
+      },
+    }),
+  });
+  const rNew = await qNew.read("s-new");
+  assert.equal(rNew.available, true);
+  assert.deepEqual(rNew.degraded, []);
+  assert.equal(rNew.subagents.length, 1);
+  assert.equal(rNew.subagents[0].kind, "trellis");
+  assert.equal(rNew.lastActivityAt, 1200);
+
+  // 0.1.1-rc.2 shape: plain .events array keeps working (backward compat,
+  // no host-version probing — capability detection only).
+  const qOld = createLiveProvider({
+    getService: stubServices({
+      ...AGENTS,
+      sessions: { get: (sid) => (sid === "s-old" ? { events, header: {} } : null) },
+    }),
+  });
+  const rOld = await qOld.read("s-old");
+  assert.equal(rOld.available, true);
+  assert.deepEqual(rOld.degraded, []);
+  assert.equal(rOld.lastActivityAt, 1200);
+
+  // A snapshot exposing ONLY a non-array .events (broken shape) must fall
+  // through to the next tier instead of returning garbage.
+  const qFallthrough = createLiveProvider({
+    getService: stubServices({
+      ...AGENTS,
+      sessions: { get: () => ({ events: null, header: {} }) },
+      sessionQuery: { readSession: () => ({ events: [USER_MSG(1, 3300)] }) },
+    }),
+  });
+  const rFall = await qFallthrough.read("s-bad");
+  assert.equal(rFall.available, true);
+  assert.equal(rFall.lastActivityAt, 3300);
+
+  // snapshotEvents() itself throwing must degrade to the next tier — the
+  // module's core invariant (never throws at a caller) holds even when the
+  // new-shape accessor is hostile.
+  const qThrowing = createLiveProvider({
+    getService: stubServices({
+      ...AGENTS,
+      sessions: { get: () => ({ snapshotEvents: () => { throw new Error("boom"); }, header: {} }) },
+      sessionQuery: { readSession: () => ({ events: [USER_MSG(1, 3400)] }) },
+    }),
+  });
+  const rThrow = await qThrowing.read("s-throw");
+  assert.equal(rThrow.available, true);
+  assert.equal(rThrow.lastActivityAt, 3400);
+
+  // Both shapes present: the METHOD wins (checked before the property).
+  const qBoth = createLiveProvider({
+    getService: stubServices({
+      ...AGENTS,
+      sessions: {
+        get: () => ({
+          snapshotEvents: () => Object.freeze([USER_MSG(1, 3500)]),
+          events: [USER_MSG(1, 9)], // stale shape must be ignored
+          header: {},
+        }),
+      },
+    }),
+  });
+  const rBoth = await qBoth.read("s-both");
+  assert.equal(rBoth.available, true);
+  assert.equal(rBoth.lastActivityAt, 3500);
 });
 
 test("UT-012 全部服务缺失：available=false + degraded=[session-log]，不抛", async () => {

@@ -24,8 +24,10 @@ await build({
   bundle: true, format: "cjs", platform: "browser",
   jsx: "automatic", target: ["chrome120"],
   external: ["react", "react/jsx-runtime",
-             "@deepseek-ai/dsh-client-runtime",
-             "@deepseek-ai/dsh-client-runtime/client",
+             "@deepseek-ai/dsh-client-ui-renderer",
+             "@deepseek-ai/dsh-client-ui-renderer/client",
+             "@deepseek-ai/dsh-client-ui-settings",
+             "@deepseek-ai/dsh-client-ui-settings/client",
              "@deepseek-ai/dsh-client-ui-primitives"],
   banner: { js: 'window.__ModuleLoader__.load({\n\tid: "dsh-trellis",\n\tfactory: (require) => {\n\t\tvar module = { exports: {} };' },
   footer: { js: '\t\treturn module.exports;\n\t}\n});' },
@@ -34,8 +36,15 @@ await build({
 // package.json —— 浏览器半声明（三处缺一不可；primitives 为 peer，宿主已提供）
 "exports": { "./client": "./lib/client.js" }
 "peerDependencies": { "@deepseek-ai/dsh-client-ui-primitives": "*" }
-"dsh": { "client": { "platform": "web", "inject": ["@deepseek-ai/dsh-client-runtime"] } }
+"dsh": { "client": { "platform": "web", "inject": ["@deepseek-ai/dsh-client-ui-renderer",
+                                                    "@deepseek-ai/dsh-client-ui-settings"] } }
 ```
+
+> **2026-09-04 更新（09-04-dsh-012-rc1-compat）**：`@deepseek-ai/dsh-client-runtime`
+> 于宿主 0.1.2-rc.1 停版拆解（slots → `dsh-client-ui-renderer`、sessions →
+> `dsh-api-session-controller`、workspaces → `dsh-api-workspace-controller`）。
+> 新版 `dsh-client-modules` 对 `dsh.client.inject` 里解析不到的模块 id **静默
+> 跳过**（不崩也不排序）——死 id 是无声的谎言，靠 UT-014 系列漂移守卫钉住。
 
 ### 3. Contracts
 
@@ -45,9 +54,9 @@ await build({
   不要手写 bundle，也不要改用 ESM format。
 - **`id` 必须等于包名**（`dsh-trellis`）。宿主按 id 对账模块，不一致则加载失败。
 - **external 白名单 = unified base + 声明的注入服务**：`react`（含 jsx-runtime）
-  与 `@deepseek-ai/dsh-client-runtime`。向 `src-client/` 新增任何 import 前，
-  先确认目标在白名单内；否则要么走 require 注入服务，要么放弃该依赖。
-  **零新 npm 运行时依赖进 bundle** 是硬约束。
+  与 inject 声明的服务模块（现为 ui-renderer / ui-settings）。向 `src-client/`
+  新增任何 import 前，先确认目标在白名单内；否则要么走 require 注入服务，
+  要么放弃该依赖。**零新 npm 运行时依赖进 bundle** 是硬约束。
 - **`dsh.client.inject` 数组必须覆盖 factory 里 require 的所有服务**；
   inject 少声明一个，运行时该 require 就拿不到服务。
 - **`@deepseek-ai/dsh-client-ui-primitives`（MarkdownText）是 external +
@@ -77,7 +86,8 @@ await build({
 
 ### 5. Good/Base/Bad Cases
 
-- **Good**：`src-client/index.js` 只 import react 与 dsh-client-runtime；构建后
+- **Good**：`src-client/index.js` 只 import react（服务经 ctx 取，不静态
+  import 注入模块）；构建后
   `lib/client.js` 头两行是 `window.__ModuleLoader__.load({ id: "dsh-trellis", …`；
   package.json 三处声明（exports / dsh.client.platform / dsh.client.inject）齐备。
 - **Base**：新增一个只依赖已有服务的组件文件——无需改构建配置，重建即可。
@@ -110,7 +120,7 @@ import clsx from "clsx";                  // 会被打进 bundle，违反 extern
 #### Correct
 
 ```js
-// src-client/index.js —— 只依赖 unified base + 注入服务
-import { useService } from "@deepseek-ai/dsh-client-runtime/client";
-export function register(context) { … }   // esbuild CJS + banner/footer 包成 factory
+// src-client/index.js —— 只依赖 unified base；服务经 cordis ctx 注入取得
+export function apply(ctx) { ctx.slots.inject("conversation.view", () => …) }
+// esbuild CJS + banner/footer 包成 factory
 ```

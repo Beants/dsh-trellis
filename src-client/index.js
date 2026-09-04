@@ -31,11 +31,13 @@ export function apply(ctx) {
       return null;
     }
   };
-  // R12 直开二次升级: the workspaces service (provided by the SAME
-  // dsh-client-runtime package that hands us ctx.slots — zero new deps)
-  // carries openPath, the native open-in-editor channel the in-chat Edit
-  // chip uses (openFile → openPath → RPC host.openPath → open/explorer/
-  // xdg-open). Captured ONCE here; defensive null when ctx.get is missing,
+  // R12 直开二次升级: the workspaces service carries openPath, the native
+  // open-in-editor channel the in-chat Edit chip uses (openFile → openPath →
+  // RPC host.openPath → open/explorer/xdg-open). Provider since dsh 0.1.2-rc.1
+  // is @deepseek-ai/dsh-api-workspace-controller (the old monolithic
+  // dsh-client-runtime was decomposed; slots now live in
+  // dsh-client-ui-renderer — both core shell modules, zero new deps).
+  // Captured ONCE here; defensive null when ctx.get is missing,
   // the service isn't mounted yet, or the API drifts — the panel then
   // degrades artifact badges to the /api/artifact text link.
   const workspaces = safeGet("workspaces");

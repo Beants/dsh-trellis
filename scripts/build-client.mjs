@@ -29,8 +29,14 @@ await build({
   external: [
     "react",
     "react/jsx-runtime",
-    "@deepseek-ai/dsh-client-runtime",
-    "@deepseek-ai/dsh-client-runtime/client",
+    // 声明的注入服务模块（09-04-dsh-012-rc1-compat：dsh-client-runtime 于
+    // 0.1.2-rc.1 停版拆解，slots 服务现由 dsh-client-ui-renderer 提供）。
+    // src-client 目前不静态 import 它们 —— 条目保持与 package.json
+    // dsh.client.inject 一致（external 白名单 = base + 声明的注入服务）。
+    "@deepseek-ai/dsh-client-ui-renderer",
+    "@deepseek-ai/dsh-client-ui-renderer/client",
+    "@deepseek-ai/dsh-client-ui-settings",
+    "@deepseek-ai/dsh-client-ui-settings/client",
     // 官方 UI 原语（MarkdownText，US-005）：external + peerDependencies 双声明
     // （宿主已提供）。src-client 只允许经 md-renderer.js 的 guarded require
     // 触碰它 —— 静态 import 会在宿主缺包时让整个 bundle 崩。

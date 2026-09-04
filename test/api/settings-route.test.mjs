@@ -262,11 +262,13 @@ test("IT-003 bundle contract: wrapper shape, inject declarations, settings tab p
   const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
   const bundle = readFileSync(path.join(root, "lib", "client.js"), "utf8");
 
-  // package.json three declarations (spec §3)
+  // package.json three declarations (spec §3; inject ids updated for dsh
+  // 0.1.2-rc.1 — dsh-client-runtime retired, slots -> ui-renderer).
+  // Retired-id drift guard lives in UT-014b (single owner).
   assert.equal(pkg.exports["./client"], "./lib/client.js");
   assert.equal(pkg.dsh.client.platform, "web");
   assert.deepEqual(pkg.dsh.client.inject.sort(), [
-    "@deepseek-ai/dsh-client-runtime",
+    "@deepseek-ai/dsh-client-ui-renderer",
     "@deepseek-ai/dsh-client-ui-settings",
   ]);
 
