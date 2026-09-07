@@ -19,8 +19,8 @@
 | [Tool Interaction Contract](./tool-interaction-contract.md) | canonical 状态、advisory 结果、权限、跨工具写入边界 | 集成 Orca、Git/MR 或外部报告时 |
 | [Trellis Extension Points](./trellis-extension-points.md) | 支持的 lifecycle hook、平台 hook、技能、智能体、更新边界 | 不 fork Trellis 运行时扩展项目时 |
 | [Attribution Protocol](./attribution-protocol.md) | `attribution.json` 归因账本的 schema、生成时机与消费方式 | Phase 3.4 交付前跑归因聚合时；按 gate/evidence 分析失败相关性时 |
-| [Marketplace Sync Guide](./marketplace-sync-guide.md) | 模板域改动的 marketplace-first 双仓同步：域划分、对账审计、合并方向判定、diff 噪声裁定、提交卫生（local-only，不镜像进 marketplace） | 任何触及 `.trellis/workflows/`、`.trellis/spec/guides/`、`.trellis/workflow.md` 的改动动工前；双仓 drift 审计时 |
 | [Security Standard Checklist](./security-standard-checklist.md) | 安全技术标准基线检查表：隐私「告知-同意」、个人信息收集/存储/传输、权限与交付前安全自查 | 涉及个人信息处理、凭证/密钥、外部 IO 的功能设计时；Phase 3.4 交付前安全自查时 |
+| [Marketplace Sync Guide](./marketplace-sync-guide.md) | 模板域改动的 marketplace-first 双仓同步：域划分、对账审计、合并方向判定、diff 噪声裁定、提交卫生（local-only，不镜像进 marketplace） | 任何触及 `.trellis/workflows/`、`.trellis/spec/guides/`、`.trellis/workflow.md` 的改动动工前；双仓 drift 审计时 |
 
 ## 速查：何时读什么
 
